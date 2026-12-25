@@ -82,5 +82,10 @@
   "author": "Bagai della brianza",
   "license": "Public domain",
   "page": "https://commons.wikimedia.org/wiki/File:Paladesio2.JPG"
+ },
+ "VER": {
+  "nome": "Palasport di Verona",
+  "src": "data/palazzetti/VER.jpg",
+  "credito": "inviata per l'app"
  }
 }
