@@ -28,10 +28,11 @@
   const num = v => v == null ? '–' : Number(v).toLocaleString('it-IT', { maximumFractionDigits: 1 });
   const status = g => g.status === 'live' ? `<span class="live">In corso ${esc(g.clock)}</span>` : g.status === 'final' ? 'Finale' + (g.ot ? ' dopo supplementari' : '') : full(g.date);
 
+  const sfondo = c => { const f = A[c]; return f ? `<p class="cr">Sullo sfondo: ${esc(f.nome)}. Foto: ${f.page ? `<a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a>` : esc(f.credito)}</p>` : ''; };
   function classifica() {
     return `<h1>Classifica</h1><p class="muted">Le prime otto, sopra la linea, vanno ai playoff.</p>
     <table><thead><tr><th class="l">Pos.</th><th class="l">Squadra</th><th>Punti</th><th>Vinte</th><th>Perse</th><th class="wide">Fatti</th><th class="wide">Subiti</th></tr></thead><tbody>
-    ${D.standings.map((s, i) => `<tr class="${i === 7 ? 'cut' : ''} ${team(s.team).code === fav ? 'fav' : ''}"><td class="l">${i + 1}</td><td class="l">${link(s.team)}</td><td class="big">${num(s.pts)}</td><td>${num(s.w)}</td><td>${num(s.l)}</td><td class="wide">${num(s.pf)}</td><td class="wide">${num(s.ps)}</td></tr>`).join('')}</tbody></table>`;
+    ${D.standings.map((s, i) => `<tr class="${i === 7 ? 'cut' : ''} ${team(s.team).code === fav ? 'fav' : ''}"><td class="l">${i + 1}</td><td class="l">${link(s.team)}</td><td class="big">${num(s.pts)}</td><td>${num(s.w)}</td><td>${num(s.l)}</td><td class="wide">${num(s.pf)}</td><td class="wide">${num(s.ps)}</td></tr>`).join('')}</tbody></table>${sfondo('HOME')}`;
   }
 
   const defRound = () => (D.games.find(g => g.status === 'live') || [...D.games].filter(g => g.status === 'final').sort((a, b) => b.round - a.round)[0] || D.games[0]).round;
@@ -72,7 +73,7 @@
     return `<p><a href="#squadre">Tutte le squadre</a></p><h1>${dot(t)}${esc(t.name)}</h1>${s ? `<p class="muted">${i + 1}ª in classifica, ${s.pts} punti, ${s.w} vinte e ${s.l} perse</p>` : ''}
     <button id="setfav" data-code="${esc(t.code)}" aria-pressed="${t.code === fav}">${t.code === fav ? '★ È la tua preferita' : '☆ Scegli come preferita'}</button>
     ${MASCOTS[t.code] ? `<p>Mascotte: <a href="${safe(MASCOTS[t.code][1])}" target="_blank" rel="noopener">${esc(MASCOTS[t.code][0])}</a></p>` : ''}
-    ${A[t.code] ? `<p class="cr">Sullo sfondo: ${esc(A[t.code].nome)}. Foto: ${A[t.code].page ? `<a href="${safe(A[t.code].page)}" target="_blank" rel="noopener">${esc(A[t.code].author)}, ${esc(A[t.code].license)}</a>` : esc(A[t.code].credito)}</p>` : ''}
+    ${sfondo(t.code)}
     <h2>Roster</h2>${r.length ? `<div class="grid">${r.map(p => `<div class="card player">${P[p.id] ? `<button class="ph zoom" data-id="${esc(p.id)}" aria-label="Ingrandisci la foto di ${esc(p.name)}">${photo(p)}</button>` : photo(p)}<a href="#giocatore-${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${esc([p.role, p.height && p.height + ' cm'].filter(Boolean).join(', '))}<br>${num(p.pts)} punti, ${num(p.reb)} rimbalzi, ${num(p.ast)} assist</small></a></div>`).join('')}</div>` : '<p class="empty">Il roster non è ancora collegato. Qui compariranno foto, ruolo, altezza e medie di ogni giocatore.</p>'}
     <h2>Partite</h2><table><tbody>${gs.map(g => `<tr><td class="l">${g.round}ª</td><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${g.hs == null ? when(g.date, { day: 'numeric', month: 'short' }) : g.hs + '–' + g.as_}</td></tr>`).join('')}</tbody></table>`;
   }
@@ -101,8 +102,8 @@
     const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : 'classifica';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
-    const ar = k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
-    document.body.classList.toggle('arena', !!ar); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none');
+    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
+    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none');
     if (move) { $('#zoom').close(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
     $('#sub').textContent = `Serie A ${D.season}. Dati del ${when(D.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
     $('#src').innerHTML = 'Fonti: ' + D.sources.map(s => `<a href="${safe(s[2])}" target="_blank" rel="noopener">${esc(s[0])}, ${esc(s[1])}</a>`).join(' · ');

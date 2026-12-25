@@ -87,5 +87,33 @@
   "nome": "Palasport di Verona",
   "src": "data/palazzetti/VER.jpg",
   "credito": "inviata per l'app"
+ },
+ "TRI": {
+  "nome": "Piazza Unità d’Italia, Trieste",
+  "src": "data/palazzetti/TRI.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ayuntamiento,_Trieste,_Italia,_2017-04-15,_DD_16.jpg"
+ },
+ "UDI": {
+  "nome": "Piazza Libertà, Udine",
+  "src": "data/palazzetti/UDI.jpg",
+  "author": "Sandro Schachner",
+  "license": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Udine_center.JPG"
+ },
+ "TOR": {
+  "nome": "Duomo di Tortona",
+  "src": "data/palazzetti/TOR.jpg",
+  "author": "Davide Papalini",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tortona-duomo2.jpg"
+ },
+ "HOME": {
+  "nome": "Pallone da basket",
+  "src": "data/palazzetti/HOME.jpg",
+  "author": "franchise opportunities",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Basketball_on_a_court_in_a_gym_(34294599150).jpg"
  }
 }
