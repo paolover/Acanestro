@@ -70,6 +70,7 @@ try {
     if (v) { g.yt = v.id; n++; }
   }
   console.log('youtube:', entries.length, 'video nel feed,', n, 'abbinati');
+  if (!n) console.log(entries.map(v => v.title).join('\n'));
 } catch (e) { console.error('youtube', e.message); }
 // Correzioni a mano, per gli errori della fonte.
 const fix = JSON.parse(await readFile(new URL('correzioni.json', OUT), 'utf8'));
