@@ -1,11 +1,4 @@
 {
- "VER": {
-  "nome": "PalaOlimpia, oggi Pala Magis",
-  "src": "data/palazzetti/VER.jpg",
-  "author": "Jacopo Prisco",
-  "license": "CC BY-SA 2.5",
-  "page": "https://commons.wikimedia.org/wiki/File:Marmi_Lanza.jpg"
- },
  "MXR": {
   "nome": "PalaEur",
   "src": "data/palazzetti/MXR.jpg",
@@ -19,13 +12,6 @@
   "author": "Savino Paolella",
   "license": "CC BY 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Forum_Assago_Parquet_2.jpg"
- },
- "TRI": {
-  "nome": "PalaTrieste, oggi Generali Arena",
-  "src": "data/palazzetti/TRI.jpg",
-  "author": "Zinn",
-  "license": "Public domain",
-  "page": "https://commons.wikimedia.org/wiki/File:Palatrieste25-09-2010.jpg"
  },
  "REM": {
   "nome": "PalaBigi",
