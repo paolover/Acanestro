@@ -1,0 +1,100 @@
+{
+ "VER": {
+  "nome": "PalaOlimpia, oggi Pala Magis",
+  "src": "data/palazzetti/VER.jpg",
+  "author": "Jacopo Prisco",
+  "license": "CC BY-SA 2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Marmi_Lanza.jpg"
+ },
+ "MXR": {
+  "nome": "PalaEur",
+  "src": "data/palazzetti/MXR.jpg",
+  "author": "shaka",
+  "license": "CC BY-SA 2.0 it",
+  "page": "https://commons.wikimedia.org/wiki/File:PalaLottomatica.jpg"
+ },
+ "MIL": {
+  "nome": "Forum di Assago",
+  "src": "data/palazzetti/MIL.jpg",
+  "author": "Savino Paolella",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Forum_Assago_Parquet_2.jpg"
+ },
+ "TRI": {
+  "nome": "PalaTrieste, oggi Generali Arena",
+  "src": "data/palazzetti/TRI.jpg",
+  "author": "Zinn",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Palatrieste25-09-2010.jpg"
+ },
+ "REM": {
+  "nome": "PalaBigi",
+  "src": "data/palazzetti/REM.jpg",
+  "author": "Tocariga",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:PalaBigi_2023.jpg"
+ },
+ "BOL": {
+  "nome": "PalaDozza",
+  "src": "data/palazzetti/BOL.jpg",
+  "author": "Nick.mon",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:PalaDozza_2022.jpg"
+ },
+ "VAR": {
+  "nome": "Palasport Lino Oldrini, oggi Itelyum Arena",
+  "src": "data/palazzetti/VAR.jpg",
+  "author": "Jope",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:PalA2A_Var_Bre.jpg"
+ },
+ "NAP": {
+  "nome": "PalaBarbuto, oggi Alcott Arena",
+  "src": "data/palazzetti/NAP.jpg",
+  "author": "Gaetano Capaldo",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:PalabarbutoSerieA2.jpg"
+ },
+ "TVB": {
+  "nome": "Palaverde",
+  "src": "data/palazzetti/TVB.jpg",
+  "author": "Ste81",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Benetton-khimki.jpg"
+ },
+ "BCR": {
+  "nome": "Palazzetto dello Sport di Roma",
+  "src": "data/palazzetti/BCR.jpg",
+  "author": "Dario Crespi (WMIT)",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wiki-concrete_editathon_at_MAXXI,_Rome,_June_2025_56.jpg"
+ },
+ "SCA": {
+  "nome": "PalaMangano",
+  "src": "data/palazzetti/SCA.jpg",
+  "author": "InScienceWeTrust",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Palamangano.jpg"
+ },
+ "TRN": {
+  "nome": "PalaTrento, oggi BTS Arena",
+  "src": "data/palazzetti/TRN.jpg",
+  "author": "it:User:Sir Luca",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Palatrento2025.jpg"
+ },
+ "VEN": {
+  "nome": "Palasport Taliercio",
+  "src": "data/palazzetti/VEN.jpg",
+  "author": "it:User:Cotton",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Taliercio.jpg"
+ },
+ "CAN": {
+  "nome": "PalaDesio",
+  "src": "data/palazzetti/CAN.jpg",
+  "author": "Bagai della brianza",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Paladesio2.JPG"
+ }
+}
