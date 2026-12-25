@@ -2,6 +2,14 @@
   let D = null, P = {}, last = '';
   // Colori sociali: [scuro, chiaro]. Senza una preferita l'app usa il giallo e blu di Verona.
   const COLORS = { BOL: ['#111111', '#ffffff'], VAR: ['#c8102e', '#ffffff'], NAP: ['#0a6fc2', '#ffffff'], MIL: ['#d0021b', '#ffffff'], TRV: ['#1b75bb', '#ffffff'], TVB: ['#1b75bb', '#ffffff'], VEN: ['#7b1732', '#e0b040'], VER: ['#14387f', '#ffd400'], UDI: ['#111111', '#ffffff'], TRN: ['#111111', '#ffffff'], TOR: ['#111111', '#ffffff'], TRI: ['#b3152a', '#ffffff'], REM: ['#c8102e', '#ffffff'], MXR: ['#111111', '#d4af37'], BCR: ['#660000', '#ff9e0f'], SCA: ['#1a3f94', '#ffd83a'], CAN: ['#12479a', '#ffffff'] };
+  // Mascotte trovate finora: nome e pagina che la presenta. Nessuna foto con licenza libera, quindi solo il collegamento.
+  const MASCOTS = {
+    VER: ['Henry #14', 'https://tggialloblu.telenuovo.it/basket/2025/01/06/video-la-nuova-mascotte-della-scaligera-basket-e-henry-14-dedicata-allindimenticato-hi-fly'],
+    MIL: ['Fiero Guerriero', 'https://primamerate.it/sport/gioca-con-fiero-un-pomeriggio-di-festa-insieme-alla-mascotte-dellolimpia-milano-fotogallery/'],
+    UDI: ['PandApu', 'https://www.tuttoudinese.it/basket/pandapu-conquista-il-carnera-ecco-la-nuova-mascotte-dell-apu-udine-176430'],
+    TRI: ['Morbin', 'https://www.ilpiccolo.it/sport/ecco-la-mascotte-morbin-con-lo-zampino-del-pec-naxt7epy'],
+    TOR: ['Leo', 'https://www.derthonabasket.it/un-sabato-speciale-tutte-le-iniziative-della-giornata/'],
+    VEN: ['LeoRey', 'https://www.reyer.it/news/maschile/2022-12-14/venerdi-16-dicembre-festa-di-natale-del-progetto-reyer/'] };
   let fav = null; try { fav = localStorage.getItem('preferita'); } catch {}
   function theme() {
     const [a, b] = COLORS[fav] || COLORS.VER, r = document.documentElement.style;
@@ -63,6 +71,7 @@
     const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date));
     return `<p><a href="#squadre">Tutte le squadre</a></p><h1>${dot(t)}${esc(t.name)}</h1>${s ? `<p class="muted">${i + 1}ª in classifica, ${s.pts} punti, ${s.w} vinte e ${s.l} perse</p>` : ''}
     <button id="setfav" data-code="${esc(t.code)}" aria-pressed="${t.code === fav}">${t.code === fav ? '★ È la tua preferita' : '☆ Scegli come preferita'}</button>
+    ${MASCOTS[t.code] ? `<p>Mascotte: <a href="${safe(MASCOTS[t.code][1])}" target="_blank" rel="noopener">${esc(MASCOTS[t.code][0])}</a></p>` : ''}
     <h2>Roster</h2>${r.length ? `<div class="grid">${r.map(p => `<a class="card player" href="#giocatore-${esc(p.id)}">${photo(p)}<span><b>${esc(p.name)}</b><br><small>${esc([p.role, p.height && p.height + ' cm'].filter(Boolean).join(', '))}<br>${num(p.pts)} punti, ${num(p.reb)} rimbalzi, ${num(p.ast)} assist</small></span></a>`).join('')}</div>` : '<p class="empty">Il roster non è ancora collegato. Qui compariranno foto, ruolo, altezza e medie di ogni giocatore.</p>'}
     <h2>Partite</h2><table><tbody>${gs.map(g => `<tr><td class="l">${g.round}ª</td><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${g.hs == null ? when(g.date, { day: 'numeric', month: 'short' }) : g.hs + '–' + g.as_}</td></tr>`).join('')}</tbody></table>`;
   }
