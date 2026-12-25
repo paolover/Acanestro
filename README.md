@@ -7,4 +7,5 @@ App personale e senza scopo di lucro, non ufficiale e non collegata alla Lega Ba
 - `data/`: dati e foto
 - `strumenti/aggiorna.mjs`: aggiorna i dati
 - `strumenti/foto.py`: cerca foto con licenza libera
+- `data/correzioni.json`: correzioni a mano agli errori della fonte
 - `.github/workflows/pubblica.yml`: aggiorna e pubblica da solo (ogni 10 minuti circa durante le partite, altrimenti ogni 6 ore)

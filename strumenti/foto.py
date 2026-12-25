@@ -3,6 +3,7 @@ Accetta una voce solo se parla di un cestista e la data di nascita coincide con 
 import json, re, time, html, urllib.request, urllib.parse, urllib.error, pathlib
 DATA = pathlib.Path(__file__).resolve().parent.parent / 'data'
 MESI = 'gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre'.split()
+FINE = time.time() + 20 * 60   # dopo 20 minuti smette di cercare e salva quello che ha trovato
 FREE = re.compile(r'^(cc0|cc by(-sa)? \d|public domain|pd|gfdl|attribution)', re.I)
 
 def q(**p):
@@ -15,6 +16,7 @@ def q(**p):
             return r.get('query', {})
         except urllib.error.HTTPError as e:
             if e.code != 429: raise
+            print('attesa', e.headers.get('retry-after'), flush=True)
             time.sleep(int(e.headers.get('retry-after') or 10) + 3)
         except (urllib.error.URLError, TimeoutError): time.sleep(5)
     raise RuntimeError('Wikipedia non risponde')
@@ -47,6 +49,7 @@ tryname([(p, p['name'] + ' (cestista)') for p in players if p['id'] not in found
 print(len(found), 'trovati per nome', flush=True)
 left = [p for p in players if p['id'] not in found]
 for p in left:   # nomi scritti in modo diverso
+    if time.time() > FINE: print('tempo scaduto', flush=True); break
     s = [x['title'] for x in q(list='search', srsearch=f"{p['name']} cestista {p['born'][:4]}", srlimit=2).get('search', [])]
     if s: tryname([(p, t) for t in s])
 files = sorted({f.replace('_', ' ') for f in found.values()}); info = {}
