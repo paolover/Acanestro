@@ -1,3 +1,30 @@
 {
-  "9340": { "nome": "RJ Melendez", "valori": { "height": 201 }, "nota": "La Lega indica 210. NBA G League: 6-7, cioè 201 cm." }
+ "valori": {
+  "9340": {
+   "height": 201
+  }
+ },
+ "togli": [
+  {
+   "id": "9444",
+   "squadra": "1769",
+   "nome": "Milan Barbitch",
+   "fonte": "https://www.scaligerabasket.it/il-saluto-e-il-ringraziamento-a-milan-barbitch/"
+  }
+ ],
+ "aggiungi": [
+  {
+   "squadra": "1769",
+   "giocatore": {
+    "id": "m-tyrese-samuel",
+    "name": "Tyrese Samuel",
+    "role": "Centro",
+    "height": 207,
+    "num": null,
+    "born": "2000-03-10",
+    "country": "CAN"
+   },
+   "fonte": "https://www.scaligerabasket.it/tyrese-samuel-e-un-nuovo-giocatore-della-tezenis-verona/"
+  }
+ ]
 }

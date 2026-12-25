@@ -74,7 +74,9 @@ try {
 } catch (e) { console.error('youtube', e.message); }
 // Correzioni a mano, per gli errori della fonte.
 const fix = JSON.parse(await readFile(new URL('correzioni.json', OUT), 'utf8'));
-for (const p of Object.values(rosters).flat()) if (fix[p.id]) Object.assign(p, fix[p.id].valori);
+for (const p of Object.values(rosters).flat()) if (fix.valori[p.id]) Object.assign(p, fix.valori[p.id]);
+for (const [t, r] of Object.entries(rosters)) rosters[t] = r.filter(p => !fix.togli.some(x => x.id === p.id && x.squadra === t) && !p.id.startsWith('m-'));
+for (const { squadra, giocatore } of fix.aggiungi) if (rosters[squadra] && !rosters[squadra].some(p => p.name.toLowerCase() === giocatore.name.toLowerCase())) rosters[squadra].push({ ...giocatore });
 // Medie calcolate dai tabellini, contando solo le partite in cui il giocatore è sceso in campo.
 const S = {};
 for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) if (g.status === 'final' && g.box) for (const [t, rows] of Object.entries(g.box)) for (const p of rows) {
