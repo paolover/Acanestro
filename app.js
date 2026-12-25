@@ -113,8 +113,8 @@
     try {
       const r = await fetch('data/league.json', { cache: 'no-cache' }); if (!r.ok) throw Error(r.status);
       D = await r.json();
-      if (!Object.keys(P).length) P = await fetch('data/photos.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-      if (!Object.keys(A).length) A = await fetch('data/palazzetti.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      if (!Object.keys(P).length) P = await fetch('data/photos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      if (!Object.keys(A).length) A = await fetch('data/palazzetti.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       render();
       const now = Date.now();
       if (D.games.some(g => g.status === 'live' || (g.status === 'scheduled' && now > +new Date(g.date) - 6e5 && now < +new Date(g.date) + 108e5))) wait = 20000;
@@ -141,6 +141,8 @@
   let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('#install').hidden = false; });
   $('#install').onclick = () => { ask?.prompt(); $('#install').hidden = true; };
   if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) $('#ios').hidden = false;
-  try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch {}
+  try {
+    navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+  } catch {}
   load();
 }

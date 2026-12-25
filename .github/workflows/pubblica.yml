@@ -30,6 +30,10 @@ jobs:
           git add data
           git diff --cached --quiet || { git commit -qm 'Aggiorna i dati' && git pull -q --rebase && git push; }
           mkdir sito && cp -r index.html style.css app.js sw.js manifest.webmanifest icons data sito/
+          # Indirizzo diverso a ogni modifica: il browser non può riusare la copia vecchia.
+          v=$(cat app.js style.css | sha256sum | cut -c1-10)
+          sed -i "s/\"app\.js\"/\"app.js?v=$v\"/; s/\"style\.css\"/\"style.css?v=$v\"/" sito/index.html
+          grep -q "app.js?v=$v" sito/index.html && grep -q "style.css?v=$v" sito/index.html
       - if: steps.serve.outputs.pubblica == 'si'
         uses: actions/upload-pages-artifact@v3
         with: { path: sito }
