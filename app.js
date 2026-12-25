@@ -1,0 +1,106 @@
+{
+  let D = null, P = {}, last = '';
+  const COLORS = { BOL: '#111111', VAR: '#c8102e', NAP: '#1470c4', MIL: '#d5001c', TVB: '#0b6fa8', TRN: '#3a3a3a', MXR: '#7a1f3d', REM: '#b8232f', VEN: '#7b1732', VER: '#1c3f94', UDI: '#555555', CAN: '#1f4e9c', TOR: '#444444', TRI: '#b3152a', BCR: '#8a5a00', SCA: '#1d5fa8' };
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = u => /^https:\/\//.test(u || '') ? esc(u) : '';
+  const team = id => D.teams.find(t => t.id === id) || { id, name: id };
+  const dot = t => `<i class="dot" style="background:${COLORS[t.code] || '#9a6a4a'}"></i>`;
+  const link = id => { const t = team(id); return `<a href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`; };
+  const when = (d, o) => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', ...o }).format(new Date(d));
+  const full = d => when(d, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const num = v => v == null ? '–' : Number(v).toLocaleString('it-IT', { maximumFractionDigits: 1 });
+  const status = g => g.status === 'live' ? `<span class="live">In corso ${esc(g.clock)}</span>` : g.status === 'final' ? 'Finale' + (g.ot ? ' dopo supplementari' : '') : full(g.date);
+
+  function classifica() {
+    return `<h1>Classifica</h1><p class="muted">Le prime otto, sopra la linea, vanno ai playoff.</p>
+    <table><thead><tr><th class="l">Pos.</th><th class="l">Squadra</th><th>Punti</th><th>Vinte</th><th>Perse</th><th class="wide">Fatti</th><th class="wide">Subiti</th></tr></thead><tbody>
+    ${D.standings.map((s, i) => `<tr class="${i === 7 ? 'cut' : ''}"><td class="l">${i + 1}</td><td class="l">${link(s.team)}</td><td class="big">${num(s.pts)}</td><td>${num(s.w)}</td><td>${num(s.l)}</td><td class="wide">${num(s.pf)}</td><td class="wide">${num(s.ps)}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  const defRound = () => (D.games.find(g => g.status === 'live') || [...D.games].filter(g => g.status === 'final').sort((a, b) => b.round - a.round)[0] || D.games[0]).round;
+  function partite(n) {
+    n = n || defRound();
+    const gs = D.games.filter(g => g.round === n).sort((a, b) => a.date.localeCompare(b.date));
+    const side = (g, id, a, b) => `<div class="row ${g.status === 'final' ? (a > b ? 'win' : 'lose') : ''}"><span>${dot(team(id))}${esc(team(id).name)}</span><b>${a ?? ''}</b></div>`;
+    return `<h1>${n}ª giornata</h1><div class="rounds" aria-label="Giornate">${Array.from({ length: D.rounds }, (_, i) => `<a href="#giornata-${i + 1}" ${i + 1 === n ? 'aria-current="true"' : ''}>${i + 1}</a>`).join('')}</div>
+    ${gs.length ? `<div class="grid">${gs.map(g => `<a class="card" href="#partita-${esc(g.id)}"><small>${g.status === 'final' ? when(g.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' : ''}${status(g).replace('Finale', 'finale')}</small>${side(g, g.home, g.hs, g.as_)}${side(g, g.away, g.as_, g.hs)}</a>`).join('')}</div>` : '<p class="empty">Le partite di questa giornata non sono ancora state caricate.</p>'}`;
+  }
+
+  const known = id => Object.values(D.rosters).some(r => r.some(p => p.id === id));
+  const film = g => (/^[\w-]{11}$/.test(g.yt || '') ? `<iframe src="https://www.youtube-nocookie.com/embed/${g.yt}?playsinline=1" title="Highlights ${esc(team(g.home).name)} – ${esc(team(g.away).name)}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>` : '') + `<p>${esc(team(g.home).name)} – ${esc(team(g.away).name)}, ${when(g.date, { day: 'numeric', month: 'long' })}. <a href="${safe(g.url)}" target="_blank" rel="noopener">Apri la partita e i suoi video sul sito della Lega</a></p>`;
+  const COL = [['min', 'Min'], ['pts', 'Pt'], ['reb', 'Rimb'], ['ast', 'Ass'], ['fg2', 'T2'], ['fg3', 'T3'], ['ft', 'TL'], ['val', 'Val']];
+  function partita(id) {
+    const g = D.games.find(x => x.id === id); if (!g) return missing();
+    const box = g.box ? [g.home, g.away].map(t => `<h2>${esc(team(t).name)}</h2><div class="scroll"><table class="box"><thead><tr><th class="l">Giocatore</th>${COL.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${[...(g.box[t] || [])].sort((a, b) => b.pts - a.pts || b.min - a.min).map(p => `<tr><td class="l">${known(p.id) ? `<a href="#giocatore-${esc(p.id)}">${esc(p.name)}</a>` : esc(p.name)}</td>${COL.map(c => `<td>${p.min ? esc(p[c[0]]) : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('') + '<p class="muted">Min minuti, Pt punti, Rimb rimbalzi, Ass assist, T2 tiri da due, T3 tiri da tre, TL tiri liberi, Val valutazione.</p>' : '';
+    const all = g.box ? [g.home, g.away].flatMap(t => g.box[t].map(p => ({ ...p, t }))).sort((a, b) => b.pts - a.pts).slice(0, 5) : [];
+    const sc = all.length ? `<h2>Migliori marcatori</h2><table><tbody>${all.map(p => `<tr><td class="l"><b>${esc(p.name)}</b><br><span class="muted">${esc(team(p.t).name)}</span></td><td class="big">${num(p.pts)}</td></tr>`).join('')}</tbody></table>` : '';
+    const h = g.tot?.[g.home], a = g.tot?.[g.away], pc = x => x[1] ? `${x[0]}/${x[1]} (${Math.round(100 * x[0] / x[1])}%)` : '0/0';
+    const cmp = h && a ? `<h2>Statistiche di squadra</h2><table class="cmp"><thead><tr><th class="l">${esc(team(g.home).name)}</th><th></th><th>${esc(team(g.away).name)}</th></tr></thead><tbody>${[['Tiri da due', pc(h.fg2), pc(a.fg2)], ['Tiri da tre', pc(h.fg3), pc(a.fg3)], ['Tiri liberi', pc(h.ft), pc(a.ft)], ['Rimbalzi', h.reb, a.reb], ['Assist', h.ast, a.ast], ['Palle recuperate', h.stl, a.stl], ['Palle perse', h.to, a.to]].map(x => `<tr><td class="l">${esc(x[1])}</td><td>${x[0]}</td><td>${esc(x[2])}</td></tr>`).join('')}</tbody></table>` : '';
+    const qs = g.q?.length ? `<p class="qs">${g.q.map((q, i) => `<span>${i < 4 ? i + 1 + '° quarto' : 'Suppl.'} <b>${num(q[0])}–${num(q[1])}</b></span>`).join('')}</p>` : '';
+    const vid = g.video ? `<h2>Highlights</h2>${film(g)}` : '';
+    return `<p><a href="#giornata-${g.round}">Torna alla ${g.round}ª giornata</a></p><h1>${esc(team(g.home).name)} – ${esc(team(g.away).name)}</h1><p class="muted">${full(g.date)}</p>
+    <div class="score"><a href="#squadra-${esc(g.home)}">${esc(team(g.home).name)}</a><div><div class="big">${g.hs == null ? 'vs' : `${num(g.hs)}–${num(g.as_)}`}</div>${g.status === 'final' ? status(g) : g.status === 'live' ? 'In corso ' + esc(g.clock) : 'Da giocare'}</div><a href="#squadra-${esc(g.away)}">${esc(team(g.away).name)}</a></div>
+    ${qs}${sc}${cmp}${vid}${box}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
+    ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}`;
+  }
+
+  const squadre = () => `<h1>Squadre</h1><p class="muted">In ordine alfabetico.</p><div class="grid">${[...D.teams].sort((a, b) => a.name.localeCompare(b.name, 'it')).map(t => `<a class="card team" href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`).join('')}</div>`;
+  const initials = n => n.split(/\s+/).map(x => x[0]).slice(0, 2).join('');
+  const photo = p => { const f = P[p.id]; return f ? `<img class="ph" src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(initials(p.name))}</span>`; };
+  function squadra(id) {
+    const t = D.teams.find(x => x.id === id); if (!t) return missing();
+    const i = D.standings.findIndex(s => s.team === id), s = D.standings[i], r = D.rosters[id] || [];
+    const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date));
+    return `<p><a href="#squadre">Tutte le squadre</a></p><h1>${dot(t)}${esc(t.name)}</h1>${s ? `<p class="muted">${i + 1}ª in classifica, ${s.pts} punti, ${s.w} vinte e ${s.l} perse</p>` : ''}
+    <h2>Roster</h2>${r.length ? `<div class="grid">${r.map(p => `<a class="card player" href="#giocatore-${esc(p.id)}">${photo(p)}<span><b>${esc(p.name)}</b><br><small>${esc([p.role, p.height && p.height + ' cm'].filter(Boolean).join(', '))}<br>${num(p.pts)} punti, ${num(p.reb)} rimbalzi, ${num(p.ast)} assist</small></span></a>`).join('')}</div>` : '<p class="empty">Il roster non è ancora collegato. Qui compariranno foto, ruolo, altezza e medie di ogni giocatore.</p>'}
+    <h2>Partite</h2><table><tbody>${gs.map(g => `<tr><td class="l">${g.round}ª</td><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${g.hs == null ? when(g.date, { day: 'numeric', month: 'short' }) : g.hs + '–' + g.as_}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function giocatore(id) {
+    for (const [tid, r] of Object.entries(D.rosters)) {
+      const p = r.find(x => x.id === id); if (!p) continue;
+      const f = P[p.id], mine = g => g.box && [g.home, g.away].some(t => g.box[t].some(x => x.id === id && x.min));
+      const played = D.games.filter(g => g.status === 'final' && mine(g)).sort((a, b) => b.date.localeCompare(a.date)), g = played.find(g => g.video);
+      return `<p><a href="#squadra-${esc(tid)}">${esc(team(tid).name)}</a></p><div class="player top"><button class="ph" id="play" aria-label="Guarda il video di ${esc(p.name)}">${photo(p)}</button><div><h1>${esc(p.name)}</h1><p class="muted">${esc([p.role, p.height && p.height + ' cm', p.num && 'n. ' + p.num, p.country].filter(Boolean).join(', '))}</p>${f ? `<p class="muted cr">Foto: <a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a></p>` : ''}</div></div>
+      <h2 id="video">Video più recente</h2>${g ? `<p>Highlights dell’ultima partita giocata con video disponibile. Non è una clip dedicata al solo giocatore.</p>${film(g)}` : '<p class="empty">Nessun video recente disponibile per questo giocatore.</p>'}
+      <p><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/@legabasket/search?query=${encodeURIComponent(p.name)}">Cerca ${esc(p.name)} sul canale YouTube della Lega</a></p>
+      <h2>Medie stagionali</h2><table><tbody>${[['Partite', p.gp], ['Minuti', p.min], ['Punti', p.pts], ['Rimbalzi', p.reb], ['Assist', p.ast], ['Valutazione', p.val]].map(x => `<tr><td class="l">${x[0]}</td><td class="big">${num(x[1])}</td></tr>`).join('')}</tbody></table>
+      <h2>Ultime partite</h2><table><tbody>${played.slice(0, 5).map(g => { const x = [g.home, g.away].flatMap(t => g.box[t]).find(x => x.id === id); return `<tr><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${num(x.pts)} punti</td></tr>`; }).join('')}</tbody></table>`;
+    }
+    return missing();
+  }
+  const missing = () => '<h1>Pagina non trovata</h1><p><a href="#classifica">Vai alla classifica</a></p>';
+
+  function render(move) {
+    if (!D) return;
+    const h = decodeURIComponent(location.hash.slice(1)) || 'classifica', i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), v = i < 0 ? '' : h.slice(i + 1);
+    const html = ({ classifica, partite: () => partite(), giornata: () => partite(+v), partita: () => partita(v), squadre, squadra: () => squadra(v), giocatore: () => giocatore(v) }[k] || missing)();
+    const x = $('.rounds')?.scrollLeft;
+    if (html !== last) { $('#view').innerHTML = html; last = html; }
+    const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : 'classifica';
+    document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
+    if (move) { scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
+    $('#sub').textContent = `Serie A ${D.season}. Dati del ${when(D.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
+    $('#src').innerHTML = 'Fonti: ' + D.sources.map(s => `<a href="${safe(s[2])}" target="_blank" rel="noopener">${esc(s[0])}, ${esc(s[1])}</a>`).join(' · ');
+  }
+  async function load() {
+    let wait = 300000;
+    try {
+      const r = await fetch('data/league.json', { cache: 'no-cache' }); if (!r.ok) throw Error(r.status);
+      D = await r.json();
+      if (!Object.keys(P).length) P = await fetch('data/photos.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      render();
+      const now = Date.now();
+      if (D.games.some(g => g.status === 'live' || (g.status === 'scheduled' && now > +new Date(g.date) - 6e5 && now < +new Date(g.date) + 108e5))) wait = 20000;
+    } catch (e) { if (!D) $('#view').innerHTML = '<p class="empty">Non riesco a caricare i dati. Controlla la connessione: riprovo tra poco.</p>'; wait = 30000; }
+    setTimeout(load, wait);
+  }
+  $('#view').addEventListener('click', e => { if (!e.target.closest('#play')) return; $('#video').scrollIntoView({ block: 'start' }); const f = $('iframe'); if (f && !/autoplay/.test(f.src)) f.src += '&autoplay=1'; });
+  addEventListener('hashchange', () => render(true));
+  let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('#install').hidden = false; });
+  $('#install').onclick = () => { ask?.prompt(); $('#install').hidden = true; };
+  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) $('#ios').hidden = false;
+  try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch {}
+  load();
+}

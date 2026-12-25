@@ -1,0 +1,85 @@
+// Aggiorna data/league.json leggendo i dati pubblici di legabasket.it (progetto personale, non commerciale).
+// Uso: node strumenti/aggiorna.mjs (aggiungi --tutto per rileggere l'intera stagione).   Rispetta l'attesa di 2 secondi chiesta dal robots.txt del sito.
+import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
+const OUT = new URL('../data/', import.meta.url), API = 'https://www.legabasket.it/api/', YEAR = 2026, CH = 602;
+let next = 0;
+async function get(path) {
+  for (let i = 0; ; i++) {
+    const w = next - Date.now(); if (w > 0) await new Promise(r => setTimeout(r, w)); next = Date.now() + 2000;
+    try { const r = await fetch(API + path, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error(`${r.status} ${path}`); return await r.json(); }
+    catch (e) { if (i === 2) throw e; next = Date.now() + 5000 * (i + 1); }
+  }
+}
+const old = await readFile(new URL('league.json', OUT), 'utf8').then(JSON.parse).catch(() => ({}));
+const oldG = Object.fromEntries((old.games || []).map(g => [g.id, g]));
+const sid = String, full = x => `${x.name} ${x.surname}`.trim();
+const STATUS = { 0: 'scheduled', 1: 'live', 2: 'final' };
+const cap = s => s.toLowerCase().replace(/(^|[\s'’.-])\p{L}/gu, c => c.toUpperCase());
+
+const cal = async n => { const d = await get(`championships/get-championships-calendar-by-id?id=${CH}&d=${n}`); return d.matches.map(m => ({ m, n: d })); };
+const first = await get(`championships/get-championships-calendar-by-id?id=${CH}`);
+const ROUNDS = first.filters.days.length;
+const stale = n => { const g = (old.games || []).filter(x => x.round === n); return !g.length || process.argv.includes('--tutto') || g.some(x => x.status !== 'final' && +new Date(x.date) < Date.now() + 14 * 864e5); };
+const games = [];
+for (let n = 1; n <= ROUNDS; n++) {
+  if (!stale(n)) { games.push(...old.games.filter(x => x.round === n)); continue; }
+  for (const { m } of await cal(n)) {
+    if (m.day_serial !== n) throw Error(`giornata inattesa ${m.day_serial} invece di ${n}`);
+    const status = STATUS[m.game_status] ?? 'scheduled', o = oldG[m.id];
+    games.push({ id: sid(m.id), round: n, date: m.match_datetime, home: sid(m.h_team_id), away: sid(m.v_team_id), hs: status === 'scheduled' ? null : m.home_final_score, as_: status === 'scheduled' ? null : m.visitor_final_score, status, place: [m.plant_name, m.town_name].filter(Boolean).join(', '), url: `https://www.legabasket.it/game/${m.id}`, box: o?.box || null, tot: o?.tot || null, q: o?.q || null, ot: o?.ot || 0, video: o?.video || null, yt: o?.yt || null, fin: o?.fin || false });
+  }
+}
+const row = p => ({ id: sid(p.player_id), name: `${p.player_name} ${cap(p.player_surname)}`, min: p.min, pts: p.pun, reb: p.rimbalzi_t, ast: p.ass, fg2: `${p.t2_r}/${p.t2_t}`, fg3: `${p.t3_r}/${p.t3_t}`, ft: `${p.tl_r}/${p.tl_t}`, val: p.val_lega });
+const tot = t => ({ pts: t.pun, fg2: [t.t2_r, t.t2_t], fg3: [t.t3_r, t.t3_t], ft: [t.tl_r, t.tl_t], reb: t.rimbalzi_t, ast: t.ass, to: t.palle_p, stl: t.palle_r });
+for (const g of games) {
+  if (g.status === 'scheduled' || g.fin) continue;
+  try {
+    const { scores: s } = await get(`championships/get-championships-matches-scores-by-id?id=${g.id}`);
+    const { match: m } = await get(`championships/get-championships-matches-by-id?id=${g.id}`);
+    if (s?.ht?.rows?.length) { g.box = { [g.home]: s.ht.rows.map(row), [g.away]: s.vt.rows.map(row) }; g.tot = { [g.home]: tot(s.ht.totals), [g.away]: tot(s.vt.totals) }; }
+    g.ot = m.additional_time || 0; g.q = [1, 2, 3, 4].map(i => [m[`q${i}_hs`], m[`q${i}_vs`]]); if (g.ot) g.q.push([m.ot_hs, m.ot_vs]);
+    if (g.status === 'final' && g.box) g.fin = true;
+    if (g.status === 'live') g.clock = m.quarter ? `${m.quarter}° quarto` : '';
+  } catch (e) { console.error('partita', g.id, e.message); }
+}
+const rank = await get(`championships/get-championship-ranking?id=${CH}`);
+const standings = rank.standings.sort((a, b) => a.position - b.position).map(s => ({ team: sid(s.team_id), pts: s.points, gp: s.game_played, w: s.wins, l: s.defeats, pf: s.points_made, ps: s.points_suffered }));
+const { teams: T } = await get(`teams/get-teams?year=${YEAR}`);
+const ids = new Set(standings.map(s => s.team));
+const teams = T.filter(t => ids.has(sid(t.id))).map(t => ({ id: sid(t.id), name: t.name, code: t.short_code }));
+
+const rosterOld = old.rosterDate && Date.now() - new Date(old.rosterDate) < 864e5 && Object.keys(old.rosters || {}).length === teams.length;
+const rosters = {}; let rosterDate = old.rosterDate;
+if (rosterOld) Object.assign(rosters, old.rosters);
+else { for (const t of teams) { const r = await get(`teams/get-team-roster?id=${t.id}`); rosters[t.id] = r.players.map(p => ({ id: sid(p.id), name: full(p), role: p.player_role, height: p.height, num: p.player_number, born: p.birth_date, country: p.country })); } rosterDate = new Date().toISOString(); }
+// Video ufficiali: gli highlights della partita, uno per gara.
+if (games.some(g => g.status === 'final' && !g.video)) try {
+  const { videos } = await get('videos/get-videos?c_type=lba_tv&items=400');
+  for (const g of games) { const v = !g.video && videos.find(v => v.championships_match_id === +g.id && /highlights/i.test(v.title)); if (v) g.video = { title: v.title }; }
+} catch (e) { console.error('video', e.message); }
+// Gli stessi highlights sul canale YouTube ufficiale, dove il video si può incorporare. Il feed contiene solo i più recenti.
+try {
+  const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=UCKuhExlRMWgfcaD__HtN1yw', { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw Error(r.status);
+  const plain = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ');
+  const entries = [...(await r.text()).matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({ id: e.match(/<yt:videoId>([\w-]{11})</)?.[1], title: plain(e.match(/<title>([^<]*)</)?.[1] || ''), at: new Date(e.match(/<published>([^<]*)</)?.[1]) }));
+  const name = Object.fromEntries(teams.map(t => [t.id, plain(t.name)]));
+  let n = 0;
+  for (const g of games) if (g.status === 'final' && !g.yt) {
+    const v = entries.find(v => v.id && v.title.includes('highlights') && v.title.includes(name[g.home]) && v.title.includes(name[g.away]) && v.at > new Date(g.date) && v.at - new Date(g.date) < 5 * 864e5);
+    if (v) { g.yt = v.id; n++; }
+  }
+  console.log('youtube:', entries.length, 'video nel feed,', n, 'abbinati');
+} catch (e) { console.error('youtube', e.message); }
+// Medie calcolate dai tabellini, contando solo le partite in cui il giocatore è sceso in campo.
+const S = {};
+for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) if (g.status === 'final' && g.box) for (const [t, rows] of Object.entries(g.box)) for (const p of rows) {
+  if (!p.min && !p.pts) continue; const k = `${t}-${p.id}`, s = S[k] ||= { gp: 0, min: 0, pts: 0, reb: 0, ast: 0, val: 0 };
+  s.gp++; for (const x of ['min', 'pts', 'reb', 'ast', 'val']) s[x] += p[x]; s.last = g.id;
+}
+for (const [t, r] of Object.entries(rosters)) for (const p of r) { const s = S[`${t}-${p.id}`]; Object.assign(p, { gp: s?.gp || 0, last: s?.last || null }); for (const x of ['min', 'pts', 'reb', 'ast', 'val']) p[x] = s ? Math.round(s[x] / s.gp * 10) / 10 : null; }
+
+const D = { season: '2026-27', updated: new Date().toISOString(), rounds: ROUNDS, teams, standings, games, rosters, rosterDate, sources: [['Risultati, classifica, statistiche e video', 'Lega Basket', 'https://www.legabasket.it']] };
+if (standings.length !== 16 || games.length !== ROUNDS * 8) throw Error(`dati incompleti: ${standings.length} squadre, ${games.length} partite`);
+await mkdir(OUT, { recursive: true }); const tmp = new URL('league.tmp', OUT); await writeFile(tmp, JSON.stringify(D)); await rename(tmp, new URL('league.json', OUT));
+console.log('ok', games.filter(g => g.box).length, 'tabellini', Object.values(rosters).flat().length, 'giocatori');
