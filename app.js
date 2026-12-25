@@ -1,11 +1,19 @@
 {
   let D = null, P = {}, last = '';
-  const COLORS = { BOL: '#111111', VAR: '#c8102e', NAP: '#1470c4', MIL: '#d5001c', TVB: '#0b6fa8', TRN: '#3a3a3a', MXR: '#7a1f3d', REM: '#b8232f', VEN: '#7b1732', VER: '#1c3f94', UDI: '#555555', CAN: '#1f4e9c', TOR: '#444444', TRI: '#b3152a', BCR: '#8a5a00', SCA: '#1d5fa8' };
+  // Colori sociali: [scuro, chiaro]. Senza una preferita l'app usa il giallo e blu di Verona.
+  const COLORS = { BOL: ['#111111', '#ffffff'], VAR: ['#c8102e', '#ffffff'], NAP: ['#0a6fc2', '#ffffff'], MIL: ['#d0021b', '#ffffff'], TRV: ['#1b75bb', '#ffffff'], TVB: ['#1b75bb', '#ffffff'], VEN: ['#7b1732', '#e0b040'], VER: ['#14387f', '#ffd400'], UDI: ['#111111', '#ffffff'], TRN: ['#111111', '#ffffff'], TOR: ['#111111', '#ffffff'], TRI: ['#b3152a', '#ffffff'], REM: ['#c8102e', '#ffffff'], MXR: ['#111111', '#d4af37'], BCR: ['#660000', '#ff9e0f'], SCA: ['#1a3f94', '#ffd83a'], CAN: ['#12479a', '#ffffff'] };
+  let fav = null; try { fav = localStorage.getItem('preferita'); } catch {}
+  function theme() {
+    const [a, b] = COLORS[fav] || COLORS.VER, r = document.documentElement.style;
+    r.setProperty('--team', a); r.setProperty('--band', b); r.setProperty('--court', b === '#ffffff' ? a : '#ffffff');
+    document.querySelector('meta[name=theme-color]').content = a;
+  }
+  theme();
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safe = u => /^https:\/\//.test(u || '') ? esc(u) : '';
   const team = id => D.teams.find(t => t.id === id) || { id, name: id };
-  const dot = t => `<i class="dot" style="background:${COLORS[t.code] || '#9a6a4a'}"></i>`;
+  const dot = t => `<i class="dot" style="background:linear-gradient(90deg, ${(COLORS[t.code] || ['#777777', '#dddddd']).map((c, i) => `${c} ${i ? '50%' : '0 50%'}`).join(', ')})"></i>`;
   const link = id => { const t = team(id); return `<a href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`; };
   const when = (d, o) => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', ...o }).format(new Date(d));
   const full = d => when(d, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -15,7 +23,7 @@
   function classifica() {
     return `<h1>Classifica</h1><p class="muted">Le prime otto, sopra la linea, vanno ai playoff.</p>
     <table><thead><tr><th class="l">Pos.</th><th class="l">Squadra</th><th>Punti</th><th>Vinte</th><th>Perse</th><th class="wide">Fatti</th><th class="wide">Subiti</th></tr></thead><tbody>
-    ${D.standings.map((s, i) => `<tr class="${i === 7 ? 'cut' : ''}"><td class="l">${i + 1}</td><td class="l">${link(s.team)}</td><td class="big">${num(s.pts)}</td><td>${num(s.w)}</td><td>${num(s.l)}</td><td class="wide">${num(s.pf)}</td><td class="wide">${num(s.ps)}</td></tr>`).join('')}</tbody></table>`;
+    ${D.standings.map((s, i) => `<tr class="${i === 7 ? 'cut' : ''} ${team(s.team).code === fav ? 'fav' : ''}"><td class="l">${i + 1}</td><td class="l">${link(s.team)}</td><td class="big">${num(s.pts)}</td><td>${num(s.w)}</td><td>${num(s.l)}</td><td class="wide">${num(s.pf)}</td><td class="wide">${num(s.ps)}</td></tr>`).join('')}</tbody></table>`;
   }
 
   const defRound = () => (D.games.find(g => g.status === 'live') || [...D.games].filter(g => g.status === 'final').sort((a, b) => b.round - a.round)[0] || D.games[0]).round;
@@ -45,7 +53,8 @@
     ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}`;
   }
 
-  const squadre = () => `<h1>Squadre</h1><p class="muted">In ordine alfabetico.</p><div class="grid">${[...D.teams].sort((a, b) => a.name.localeCompare(b.name, 'it')).map(t => `<a class="card team" href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`).join('')}</div>`;
+  const abc = () => [...D.teams].sort((a, b) => a.name.localeCompare(b.name, 'it'));
+  const squadre = () => `<h1>Squadre</h1><p><label for="fav">Squadra preferita</label> <select id="fav"><option value="">Nessuna</option>${abc().map(t => `<option value="${esc(t.code)}" ${t.code === fav ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></p><p class="muted">L’app prende i suoi colori sociali.</p><div class="grid">${abc().map(t => `<a class="card team" href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`).join('')}</div>`;
   const initials = n => n.split(/\s+/).map(x => x[0]).slice(0, 2).join('');
   const photo = p => { const f = P[p.id]; return f ? `<img class="ph" src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(initials(p.name))}</span>`; };
   function squadra(id) {
@@ -53,6 +62,7 @@
     const i = D.standings.findIndex(s => s.team === id), s = D.standings[i], r = D.rosters[id] || [];
     const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date));
     return `<p><a href="#squadre">Tutte le squadre</a></p><h1>${dot(t)}${esc(t.name)}</h1>${s ? `<p class="muted">${i + 1}ª in classifica, ${s.pts} punti, ${s.w} vinte e ${s.l} perse</p>` : ''}
+    <button id="setfav" data-code="${esc(t.code)}" aria-pressed="${t.code === fav}">${t.code === fav ? '★ È la tua preferita' : '☆ Scegli come preferita'}</button>
     <h2>Roster</h2>${r.length ? `<div class="grid">${r.map(p => `<a class="card player" href="#giocatore-${esc(p.id)}">${photo(p)}<span><b>${esc(p.name)}</b><br><small>${esc([p.role, p.height && p.height + ' cm'].filter(Boolean).join(', '))}<br>${num(p.pts)} punti, ${num(p.reb)} rimbalzi, ${num(p.ast)} assist</small></span></a>`).join('')}</div>` : '<p class="empty">Il roster non è ancora collegato. Qui compariranno foto, ruolo, altezza e medie di ogni giocatore.</p>'}
     <h2>Partite</h2><table><tbody>${gs.map(g => `<tr><td class="l">${g.round}ª</td><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${g.hs == null ? when(g.date, { day: 'numeric', month: 'short' }) : g.hs + '–' + g.as_}</td></tr>`).join('')}</tbody></table>`;
   }
@@ -96,6 +106,9 @@
     } catch (e) { if (!D) $('#view').innerHTML = '<p class="empty">Non riesco a caricare i dati. Controlla la connessione: riprovo tra poco.</p>'; wait = 30000; }
     setTimeout(load, wait);
   }
+  function setFav(c) { fav = c || null; try { fav ? localStorage.setItem('preferita', fav) : localStorage.removeItem('preferita'); } catch {} theme(); render(); }
+  $('#view').addEventListener('change', e => { if (e.target.id === 'fav') { setFav(e.target.value); $('#fav').focus(); } });
+  $('#view').addEventListener('click', e => { const b = e.target.closest('#setfav'); if (b) { setFav(b.dataset.code === fav ? null : b.dataset.code); $('#setfav').focus(); } });
   $('#view').addEventListener('click', e => { if (!e.target.closest('#play')) return; $('#video').scrollIntoView({ block: 'start' }); const f = $('iframe'); if (f && !/autoplay/.test(f.src)) f.src += '&autoplay=1'; });
   addEventListener('hashchange', () => render(true));
   let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('#install').hidden = false; });
