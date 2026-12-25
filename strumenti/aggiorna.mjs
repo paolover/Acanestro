@@ -57,12 +57,13 @@ if (games.some(g => g.status === 'final' && !g.video)) try {
   const { videos } = await get('videos/get-videos?c_type=lba_tv&items=400');
   for (const g of games) { const v = !g.video && videos.find(v => v.championships_match_id === +g.id && /highlights/i.test(v.title)); if (v) g.video = { title: v.title }; }
 } catch (e) { console.error('video', e.message); }
+const clips = { ...old.clips };
 // Gli stessi highlights sul canale YouTube ufficiale, dove il video si può incorporare. Il feed contiene solo i più recenti.
 try {
   const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=UCKuhExlRMWgfcaD__HtN1yw', { signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw Error(r.status);
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ');
-  const entries = [...(await r.text()).matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({ id: e.match(/<yt:videoId>([\w-]{11})</)?.[1], title: plain(e.match(/<title>([^<]*)</)?.[1] || ''), at: new Date(e.match(/<published>([^<]*)</)?.[1]) }));
+  const entries = [...(await r.text()).matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({ id: e.match(/<yt:videoId>([\w-]{11})</)?.[1], raw: (e.match(/<title>([^<]*)</)?.[1] || '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'), title: plain(e.match(/<title>([^<]*)</)?.[1] || ''), desc: plain(e.match(/<media:description>([^<]*)</)?.[1] || ''), at: new Date(e.match(/<published>([^<]*)</)?.[1]) }));
   const name = Object.fromEntries(teams.map(t => [t.id, plain(t.name)]));
   let n = 0;
   for (const g of games) if (g.status === 'final' && !g.yt) {
@@ -70,7 +71,13 @@ try {
     if (v) { g.yt = v.id; n++; }
   }
   console.log('youtube:', entries.length, 'video nel feed,', n, 'abbinati');
-  if (!n) console.log(entries.map(v => v.title).join('\n'));
+  // Clip dedicate a un giocatore: valgono solo se titolo e descrizione nominano per intero un unico giocatore.
+  const people = Object.values(rosters).flat().map(p => ({ id: p.id, n: plain(p.name).trim() }));
+  for (const v of entries) {
+    if (!v.id || v.title.includes('highlights')) continue;
+    const text = ` ${v.title} ${v.desc} `, who = people.filter(p => p.n.length > 6 && (text.includes(` ${p.n} `) || text.includes(` ${p.n.replace(/ /g, '')} `)));
+    if (who.length === 1 && !(clips[who[0].id]?.at >= v.at.toISOString())) { clips[who[0].id] = { id: v.id, title: v.raw, at: v.at.toISOString() }; console.log('clip:', who[0].n, '|', v.raw); }
+  }
 } catch (e) { console.error('youtube', e.message); }
 // Correzioni a mano, per gli errori della fonte.
 const fix = JSON.parse(await readFile(new URL('correzioni.json', OUT), 'utf8'));
@@ -85,7 +92,7 @@ for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) if (g.s
 }
 for (const [t, r] of Object.entries(rosters)) for (const p of r) { const s = S[`${t}-${p.id}`]; Object.assign(p, { gp: s?.gp || 0, last: s?.last || null }); for (const x of ['min', 'pts', 'reb', 'ast', 'val']) p[x] = s ? Math.round(s[x] / s.gp * 10) / 10 : null; }
 
-const D = { season: '2026-27', updated: new Date().toISOString(), rounds: ROUNDS, teams, standings, games, rosters, rosterDate, sources: [['Risultati, classifica, statistiche e video', 'Lega Basket', 'https://www.legabasket.it']] };
+const D = { season: '2026-27', updated: new Date().toISOString(), rounds: ROUNDS, teams, standings, games, rosters, rosterDate, clips, sources: [['Risultati, classifica, statistiche e video', 'Lega Basket', 'https://www.legabasket.it']] };
 if (standings.length !== 16 || games.length !== ROUNDS * 8) throw Error(`dati incompleti: ${standings.length} squadre, ${games.length} partite`);
 await mkdir(OUT, { recursive: true }); const tmp = new URL('league.tmp', OUT); await writeFile(tmp, JSON.stringify(D)); await rename(tmp, new URL('league.json', OUT));
 console.log('ok', games.filter(g => g.box).length, 'tabellini', Object.values(rosters).flat().length, 'giocatori');
