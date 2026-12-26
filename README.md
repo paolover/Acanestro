@@ -10,4 +10,5 @@ Si può scegliere la squadra preferita: l’app ne prende i colori sociali.
 - `strumenti/aggiorna.mjs`: aggiorna i dati
 - `strumenti/foto.py`: cerca foto con licenza libera
 - `data/correzioni.json`: correzioni a mano agli errori della fonte
-- `.github/workflows/pubblica.yml`: aggiorna e pubblica da solo (ogni 10 minuti circa durante le partite, altrimenti ogni 3 ore)
+- `.github/workflows/pubblica.yml`: aggiorna e pubblica da solo (ogni 3 ore circa)
+- `.github/workflows/diretta.yml`: durante le partite fa partire `pubblica.yml` ogni 4 minuti

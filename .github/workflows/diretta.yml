@@ -1,0 +1,32 @@
+# GitHub fa partire gli orari programmati in ritardo o li salta. Questo processo, una volta partito,
+# resta in attesa delle partite e chiede un aggiornamento ogni 4 minuti finché non sono finite.
+name: Segui le partite
+on:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '47 * * * *'
+  workflow_dispatch:
+permissions: { contents: read, actions: write }
+concurrency: { group: diretta, cancel-in-progress: false }
+jobs:
+  diretta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          fine=$((SECONDS + 330 * 60))
+          while [ $SECONDS -lt $fine ]; do
+            git pull -q || true
+            s=$(node strumenti/attesa.mjs)
+            echo "$(date -u +%H:%M) attesa: $s"
+            [ "$s" = fine ] && exit 0
+            if [ "$s" = 0 ]; then
+              gh workflow run pubblica.yml --ref main || true
+              s=240
+            fi
+            resta=$((fine - SECONDS))
+            sleep $((s < resta ? s : (resta > 0 ? resta : 0)))
+          done
+          gh workflow run diretta.yml --ref main   # il limite di un processo è 6 ore: passa il testimone al successivo
