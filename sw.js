@@ -1,5 +1,5 @@
 // Dati: prima la rete, poi l'ultima copia salvata. Così l'app si apre anche offline.
-const C = 'acanestro-14';
+const C = 'acanestro-15';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/192.png', 'data/league.json', 'data/photos.json', 'data/palazzetti.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Se sostituisce una versione precedente, ricarica le pagine aperte: così si vede subito quella nuova.
