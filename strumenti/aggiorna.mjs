@@ -55,10 +55,10 @@ const { teams: T } = await get(`teams/get-teams?year=${YEAR}`);
 const ids = new Set(standings.map(s => s.team));
 const teams = T.filter(t => ids.has(sid(t.id))).map(t => ({ id: sid(t.id), name: t.name, code: t.short_code }));
 
-const rosterOld = old.rosterDate && Date.now() - new Date(old.rosterDate) < 864e5 && Object.keys(old.rosters || {}).length === teams.length;
-const rosters = {}; let rosterDate = old.rosterDate;
-if (rosterOld) Object.assign(rosters, old.rosters);
-else { for (const t of teams) { const r = await get(`teams/get-team-roster?id=${t.id}`); rosters[t.id] = r.players.map(p => ({ id: sid(p.id), name: full(p), role: p.player_role, height: p.height, num: p.player_number, born: p.birth_date, country: p.country })); } rosterDate = new Date().toISOString(); }
+const rosterOld = old.rosterDate && Date.now() - new Date(old.rosterDate) < 864e5 && Object.keys(old.rosters || {}).length === teams.length && Object.keys(old.coaches || {}).length === teams.length;
+const rosters = {}, coaches = {}; let rosterDate = old.rosterDate;
+if (rosterOld) { Object.assign(rosters, old.rosters); Object.assign(coaches, old.coaches); }
+else { for (const t of teams) { const r = await get(`teams/get-team-roster?id=${t.id}`); coaches[t.id] = r.coach ? { id: `c-${r.coach.id}`, name: full(r.coach) } : null; rosters[t.id] = r.players.map(p => ({ id: sid(p.id), name: full(p), role: p.player_role, height: p.height, num: p.player_number, born: p.birth_date, country: p.country })); } rosterDate = new Date().toISOString(); }
 // Video ufficiali: gli highlights della partita, uno per gara.
 if (games.some(g => g.status === 'final' && !g.video)) try {
   const { videos } = await get('videos/get-videos?c_type=lba_tv&items=400');
@@ -103,7 +103,7 @@ for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) if (g.s
 }
 for (const [t, r] of Object.entries(rosters)) for (const p of r) { const s = S[`${t}-${p.id}`]; Object.assign(p, { gp: s?.gp || 0, last: s?.last || null }); for (const x of ['min', 'pts', 'reb', 'ast', 'val']) p[x] = s ? Math.round(s[x] / s.gp * 10) / 10 : null; }
 
-const D = { season: '2026-27', updated: new Date().toISOString(), rounds: ROUNDS, teams, standings, games, rosters, rosterDate, clips, sources: [['Risultati, classifica, statistiche e video', 'Lega Basket', 'https://www.legabasket.it']] };
+const D = { season: '2026-27', updated: new Date().toISOString(), rounds: ROUNDS, teams, standings, games, rosters, coaches, rosterDate, clips, sources: [['Risultati, classifica, statistiche e video', 'Lega Basket', 'https://www.legabasket.it']] };
 if (standings.length !== 16 || games.length !== ROUNDS * 8) throw Error(`dati incompleti: ${standings.length} squadre, ${games.length} partite`);
 await mkdir(OUT, { recursive: true }); const tmp = new URL('league.tmp', OUT); await writeFile(tmp, JSON.stringify(D)); await rename(tmp, new URL('league.json', OUT));
 console.log('ok', games.filter(g => g.box).length, 'tabellini', Object.values(rosters).flat().length, 'giocatori');

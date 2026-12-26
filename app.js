@@ -68,12 +68,13 @@
   const photo = p => { const f = P[p.id]; return f ? `<img class="ph" src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(initials(p.name))}</span>`; };
   function squadra(id) {
     const t = D.teams.find(x => x.id === id); if (!t) return missing();
-    const i = D.standings.findIndex(s => s.team === id), s = D.standings[i], r = D.rosters[id] || [];
+    const i = D.standings.findIndex(s => s.team === id), s = D.standings[i], r = D.rosters[id] || [], al = D.coaches?.[id];
     const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date));
     return `<p><a href="#squadre">Tutte le squadre</a></p><h1>${dot(t)}${esc(t.name)}</h1>${s ? `<p class="muted">${i + 1}ª in classifica, ${s.pts} punti, ${s.w} vinte e ${s.l} perse</p>` : ''}
     <button id="setfav" data-code="${esc(t.code)}" aria-pressed="${t.code === fav}">${t.code === fav ? '★ È la tua preferita' : '☆ Scegli come preferita'}</button>
     ${MASCOTS[t.code] ? `<p>Mascotte: <a href="${safe(MASCOTS[t.code][1])}" target="_blank" rel="noopener">${esc(MASCOTS[t.code][0])}</a></p>` : ''}
     ${sfondo(t.code)}
+    ${al ? `<h2>Allenatore</h2><div class="grid"><div class="card player">${P[al.id] ? `<button class="ph zoom" data-id="${esc(al.id)}" aria-label="Ingrandisci la foto di ${esc(al.name)}">${photo(al)}</button>` : photo(al)}<div><b>${esc(al.name)}</b><br><small>Capo allenatore</small></div></div></div>` : ''}
     <h2>Roster</h2>${r.length ? `<div class="grid">${r.map(p => `<div class="card player">${P[p.id] ? `<button class="ph zoom" data-id="${esc(p.id)}" aria-label="Ingrandisci la foto di ${esc(p.name)}">${photo(p)}</button>` : photo(p)}<a href="#giocatore-${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${esc([p.role, p.height && p.height + ' cm'].filter(Boolean).join(', '))}<br>${num(p.pts)} punti, ${num(p.reb)} rimbalzi, ${num(p.ast)} assist</small></a></div>`).join('')}</div>` : '<p class="empty">Il roster non è ancora collegato. Qui compariranno foto, ruolo, altezza e medie di ogni giocatore.</p>'}
     <h2>Partite</h2><table><tbody>${gs.map(g => `<tr><td class="l">${g.round}ª</td><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${g.hs == null ? when(g.date, { day: 'numeric', month: 'short' }) : g.hs + '–' + g.as_}</td></tr>`).join('')}</tbody></table>`;
   }
@@ -122,8 +123,8 @@
     setTimeout(load, wait);
   }
   function zoom(id) {
-    const p = Object.values(D.rosters).flat().find(p => p.id === id), f = P[id], z = $('#zoom'); if (!p || !f) return;
-    z.innerHTML = `<img src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}"><h2>${esc(p.name)}</h2><p class="cr">Foto: <a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a></p><p class="acts"><button data-video="${esc(id)}">Guarda il video</button><button data-close>Chiudi</button></p>`;
+    const al = Object.values(D.coaches || {}).find(p => p?.id === id), p = al || Object.values(D.rosters).flat().find(p => p.id === id), f = P[id], z = $('#zoom'); if (!p || !f) return;
+    z.innerHTML = `<img src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}"><h2>${esc(p.name)}</h2><p class="cr">Foto: <a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a></p><p class="acts">${al ? '' : `<button data-video="${esc(id)}">Guarda il video</button>`}<button data-close>Chiudi</button></p>`;
     z.showModal();
   }
   function play() { $('#video')?.scrollIntoView({ block: 'start' }); const f = $('iframe'); if (f && !/autoplay/.test(f.src)) f.src += '&autoplay=1'; }
