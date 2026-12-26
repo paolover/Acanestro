@@ -58,7 +58,7 @@
     const vid = g.video ? `<h2>Highlights</h2>${film(g)}` : '';
     return `<p><a href="#giornata-${g.round}">Torna alla ${g.round}ª giornata</a></p><h1>${esc(team(g.home).name)} – ${esc(team(g.away).name)}</h1><p class="muted">${full(g.date)}</p>
     <div class="score"><a href="#squadra-${esc(g.home)}">${esc(team(g.home).name)}</a><div><div class="big">${g.hs == null ? 'vs' : `${num(g.hs)}–${num(g.as_)}`}</div>${g.status === 'final' ? status(g) : g.status === 'live' ? 'In corso ' + esc(g.clock) : 'Da giocare'}</div><a href="#squadra-${esc(g.away)}">${esc(team(g.away).name)}</a></div>
-    ${qs}${sc}${cmp}${vid}${box}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
+    ${qs}${sc}${cmp}${vid}${box}${g.box && [[g.home, g.hs], [g.away, g.as_]].some(([t, n]) => g.box[t].reduce((s, p) => s + p.pts, 0) !== n) ? '<p class="muted">Le statistiche dei giocatori arrivano dalla Lega un po’ dopo il punteggio: ora non sono complete.</p>' : ''}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
     ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}`;
   }
 

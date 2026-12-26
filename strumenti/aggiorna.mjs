@@ -26,19 +26,26 @@ for (let n = 1; n <= ROUNDS; n++) {
   for (const { m } of await cal(n)) {
     if (m.day_serial !== n) throw Error(`giornata inattesa ${m.day_serial} invece di ${n}`);
     const status = STATUS[m.game_status] ?? 'scheduled', o = oldG[m.id];
-    games.push({ id: sid(m.id), round: n, date: m.match_datetime, home: sid(m.h_team_id), away: sid(m.v_team_id), hs: status === 'scheduled' ? null : m.home_final_score, as_: status === 'scheduled' ? null : m.visitor_final_score, status, place: [m.plant_name, m.town_name].filter(Boolean).join(', '), url: `https://www.legabasket.it/game/${m.id}`, box: o?.box || null, tot: o?.tot || null, q: o?.q || null, ot: o?.ot || 0, video: o?.video || null, yt: o?.yt || null, fin: o?.fin || false });
+    games.push({ id: sid(m.id), round: n, date: m.match_datetime, home: sid(m.h_team_id), away: sid(m.v_team_id), hs: status === 'scheduled' ? null : m.home_final_score, as_: status === 'scheduled' ? null : m.visitor_final_score, status, place: [m.plant_name, m.town_name].filter(Boolean).join(', '), url: `https://www.legabasket.it/game/${m.id}`, box: o?.box || null, tot: o?.tot || null, q: o?.q || null, ot: o?.ot || 0, video: o?.video || null, yt: o?.yt || null, fin: o?.fin || false, ok: o?.ok || false, letto: o?.letto || null });
   }
 }
 const row = p => ({ id: sid(p.player_id), name: `${p.player_name} ${cap(p.player_surname)}`, min: p.min, pts: p.pun, reb: p.rimbalzi_t, ast: p.ass, fg2: `${p.t2_r}/${p.t2_t}`, fg3: `${p.t3_r}/${p.t3_t}`, ft: `${p.tl_r}/${p.tl_t}`, val: p.val_lega });
 const tot = t => ({ pts: t.pun, fg2: [t.t2_r, t.t2_t], fg3: [t.t3_r, t.t3_t], ft: [t.tl_r, t.tl_t], reb: t.rimbalzi_t, ast: t.ass, to: t.palle_p, stl: t.palle_r });
+// Il tabellino della Lega arriva in ritardo sul punteggio e può essere corretto dopo la partita:
+// "ok" = i punti dei giocatori e i totali coincidono col risultato; "fin" = ok e partita di almeno 36 ore fa, non si rilegge più.
+const torna = g => !!g.box && !!g.tot && [[g.home, g.hs], [g.away, g.as_]].every(([t, n]) => g.tot[t]?.pts === n && g.box[t].reduce((s, p) => s + p.pts, 0) === n);
 for (const g of games) {
-  if (g.status === 'scheduled' || g.fin) continue;
+  g.ok = g.status === 'final' && torna(g);
+  if (!g.ok) g.fin = false;
+  if (g.status === 'scheduled' || g.fin || (g.ok && Date.now() - new Date(g.letto || 0) < 36e5)) continue;
   try {
     const { scores: s } = await get(`championships/get-championships-matches-scores-by-id?id=${g.id}`);
     const { match: m } = await get(`championships/get-championships-matches-by-id?id=${g.id}`);
     if (s?.ht?.rows?.length) { g.box = { [g.home]: s.ht.rows.map(row), [g.away]: s.vt.rows.map(row) }; g.tot = { [g.home]: tot(s.ht.totals), [g.away]: tot(s.vt.totals) }; }
     g.ot = m.additional_time || 0; g.q = [1, 2, 3, 4].map(i => [m[`q${i}_hs`], m[`q${i}_vs`]]); if (g.ot) g.q.push([m.ot_hs, m.ot_vs]);
-    if (g.status === 'final' && g.box) g.fin = true;
+    g.ok = g.status === 'final' && torna(g); g.letto = new Date().toISOString();
+    g.fin = g.ok && Date.now() - new Date(g.date) > 36 * 36e5;
+    if (g.status === 'final' && !g.ok) console.error('tabellino non ancora completo', g.id);
     if (g.status === 'live') g.clock = m.quarter ? `${m.quarter}° quarto` : '';
   } catch (e) { console.error('partita', g.id, e.message); }
 }
@@ -84,6 +91,10 @@ const fix = JSON.parse(await readFile(new URL('correzioni.json', OUT), 'utf8'));
 for (const p of Object.values(rosters).flat()) if (fix.valori[p.id]) Object.assign(p, fix.valori[p.id]);
 for (const [t, r] of Object.entries(rosters)) rosters[t] = r.filter(p => !fix.togli.some(x => x.id === p.id && x.squadra === t) && !p.id.startsWith('m-'));
 for (const { squadra, giocatore } of fix.aggiungi) if (rosters[squadra] && !rosters[squadra].some(p => p.name.toLowerCase() === giocatore.name.toLowerCase())) rosters[squadra].push({ ...giocatore });
+// La Lega a volte registra un giocatore appena arrivato con due codici: nel tabellino si usa quello del roster.
+for (const g of games) for (const [t, rows] of Object.entries(g.box || {})) for (const p of rows) if (!rosters[t]?.some(x => x.id === p.id)) {
+  const x = rosters[t]?.find(x => x.name.toLowerCase() === p.name.toLowerCase()); if (x) p.id = x.id;
+}
 // Medie calcolate dai tabellini, contando solo le partite in cui il giocatore è sceso in campo.
 const S = {};
 for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) if (g.status === 'final' && g.box) for (const [t, rows] of Object.entries(g.box)) for (const p of rows) {

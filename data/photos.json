@@ -1021,13 +1021,6 @@
 "page": "https://commons.wikimedia.org/wiki/File:2022-06-17_ALBA_Berlin_gegen_FC_Bayern_M%C3%BCnchen_(Basketball-Bundesliga_2021-22)_by_Sandro_Halank%E2%80%93041.jpg",
 "local": "data/foto/9358.jpg"
 },
-"m-tyrese-samuel": {
-"src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Tyrese_Samuel_%28cropped%29.jpg/330px-Tyrese_Samuel_%28cropped%29.jpg",
-"author": "Gamecock Central",
-"license": "CC BY-SA 2.0, ritagliata",
-"page": "https://commons.wikimedia.org/wiki/File:Tyrese_Samuel_(cropped).jpg",
-"local": "data/foto/m-tyrese-samuel.jpg"
-},
 "9452": {
 "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Mehdy_Ngouama_16_ASVEL_Basket_Euroleague_20251106_%282%29.jpg/330px-Mehdy_Ngouama_16_ASVEL_Basket_Euroleague_20251106_%282%29.jpg",
 "author": "Zafer",
@@ -1069,5 +1062,12 @@
 "license": "CC BY-SA 4.0, ritagliata",
 "page": "https://commons.wikimedia.org/wiki/File:Mike_Iuzzolino_(basketball,_born_2002)_33_BC_Roma_Eurocup_20260930_(3).JPG",
 "local": "data/foto/9383.jpg"
+},
+"9635": {
+"src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Tyrese_Samuel_%28cropped%29.jpg/330px-Tyrese_Samuel_%28cropped%29.jpg",
+"author": "Gamecock Central",
+"license": "CC BY-SA 2.0, ritagliata",
+"page": "https://commons.wikimedia.org/wiki/File:Tyrese_Samuel_(cropped).jpg",
+"local": "data/foto/9635.jpg"
 }
 }
