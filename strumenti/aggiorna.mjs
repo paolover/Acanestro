@@ -1,7 +1,7 @@
 // Aggiorna data/league.json leggendo i dati pubblici di legabasket.it (progetto personale, non commerciale).
 // Uso: node strumenti/aggiorna.mjs (aggiungi --tutto per rileggere l'intera stagione).   Rispetta l'attesa di 2 secondi chiesta dal robots.txt del sito.
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
-const OUT = new URL('../data/', import.meta.url), API = 'https://www.legabasket.it/api/', YEAR = 2026, CH = 602;
+const OUT = new URL('../data/', import.meta.url), API = 'https://www.legabasket.it/api/';
 let next = 0;
 async function get(path) {
   for (let i = 0; ; i++) {
@@ -10,14 +10,23 @@ async function get(path) {
     catch (e) { if (i === 2) throw e; next = Date.now() + 5000 * (i + 1); }
   }
 }
-const old = await readFile(new URL('league.json', OUT), 'utf8').then(JSON.parse).catch(() => ({}));
+let old = await readFile(new URL('league.json', OUT), 'utf8').then(JSON.parse).catch(() => ({}));
+// Stagione: la più recente Serie A1 di cui la Lega ha già pubblicato il calendario. Finché manca, resta quella vecchia.
+const serie = (await get('championships/get-championships?items=1000')).competitions.filter(c => c.ctype_code === 'RS' && c.cserie_code === 'A1').sort((a, b) => b.year - a.year);
+let first, CH, YEAR;
+for (const c of serie.slice(0, 2)) {
+  const d = await get(`championships/get-championships-calendar-by-id?id=${c.id}`).catch(() => null);
+  if (d?.filters?.days?.length >= 20 && d.matches?.length >= 7 && d.matches.every(m => m.h_team_id && m.v_team_id)) { first = d; CH = c.id; YEAR = c.year; break; }
+}
+if (!first) throw Error('nessun campionato con il calendario');
+const SEASON = `${YEAR}-${String(YEAR + 1).slice(2)}`;
+if (old.season !== SEASON) { console.log('nuova stagione', SEASON); old = {}; }
 const oldG = Object.fromEntries((old.games || []).map(g => [g.id, g]));
 const sid = String, full = x => `${x.name} ${x.surname}`.trim();
 const STATUS = { 0: 'scheduled', 1: 'live', 2: 'final' };
 const cap = s => s.toLowerCase().replace(/(^|[\s'’.-])\p{L}/gu, c => c.toUpperCase());
 
 const cal = async n => { const d = await get(`championships/get-championships-calendar-by-id?id=${CH}&d=${n}`); return d.matches.map(m => ({ m, n: d })); };
-const first = await get(`championships/get-championships-calendar-by-id?id=${CH}`);
 const ROUNDS = first.filters.days.length;
 const stale = n => { const g = (old.games || []).filter(x => x.round === n); return !g.length || process.argv.includes('--tutto') || g.some(x => x.status !== 'final' && +new Date(x.date) < Date.now() + 14 * 864e5); };
 const games = [];
@@ -50,8 +59,10 @@ for (const g of games) {
   } catch (e) { console.error('partita', g.id, e.message); }
 }
 const rank = await get(`championships/get-championship-ranking?id=${CH}`);
-const standings = rank.standings.sort((a, b) => a.position - b.position).map(s => ({ team: sid(s.team_id), pts: s.points, gp: s.game_played, w: s.wins, l: s.defeats, pf: s.points_made, ps: s.points_suffered }));
-const { teams: T } = await get(`teams/get-teams?year=${YEAR}`);
+const standings = (rank.standings || []).sort((a, b) => a.position - b.position).map(s => ({ team: sid(s.team_id), pts: s.points, gp: s.game_played, w: s.wins, l: s.defeats, pf: s.points_made, ps: s.points_suffered }));
+// Prima della prima giornata la classifica può mancare: tutte le squadre del calendario partono da zero.
+if (!standings.length) for (const id of new Set(games.flatMap(g => [g.home, g.away]))) standings.push({ team: id, pts: 0, gp: 0, w: 0, l: 0, pf: 0, ps: 0 });
+const { teams: T } = await get(`teams/get-teams?year=${YEAR}&items=100`);
 const ids = new Set(standings.map(s => s.team));
 const teams = T.filter(t => ids.has(sid(t.id))).map(t => ({ id: sid(t.id), name: t.name, code: t.short_code }));
 
@@ -95,7 +106,7 @@ for (const g of [...games].sort((a, b) => a.date.localeCompare(b.date))) if (g.s
 }
 for (const [t, r] of Object.entries(rosters)) for (const p of r) { const s = S[`${t}-${p.id}`]; Object.assign(p, { gp: s?.gp || 0, last: s?.last || null }); for (const x of ['min', 'pts', 'reb', 'ast', 'val']) p[x] = s ? Math.round(s[x] / s.gp * 10) / 10 : null; }
 
-const D = { season: '2026-27', updated: new Date().toISOString(), rounds: ROUNDS, teams, standings, games, rosters, coaches, rosterDate, sources: [['Risultati, classifica, statistiche e video', 'Lega Basket', 'https://www.legabasket.it']] };
-if (standings.length !== 16 || games.length !== ROUNDS * 8) throw Error(`dati incompleti: ${standings.length} squadre, ${games.length} partite`);
+const D = { season: SEASON, updated: new Date().toISOString(), rounds: ROUNDS, teams, standings, games, rosters, coaches, rosterDate, sources: [['Risultati, classifica, statistiche e video', 'Lega Basket', 'https://www.legabasket.it']] };
+if (teams.length < 14 || teams.length !== standings.length || games.length < ROUNDS * Math.floor(teams.length / 2)) throw Error(`dati incompleti: ${standings.length} squadre, ${games.length} partite`);
 await mkdir(OUT, { recursive: true }); const tmp = new URL('league.tmp', OUT); await writeFile(tmp, JSON.stringify(D)); await rename(tmp, new URL('league.json', OUT));
 console.log('ok', games.filter(g => g.box).length, 'tabellini', Object.values(rosters).flat().length, 'giocatori');
