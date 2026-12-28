@@ -1,5 +1,5 @@
 {
-  let D = null, P = {}, A = {}, last = '';
+  let D = null, P = {}, A = {}, W = {}, last = '';
   // Colori sociali: [scuro, chiaro]. Senza una preferita l'app usa il giallo e blu di Verona.
   const COLORS = { BOL: ['#111111', '#ffffff'], VAR: ['#c8102e', '#ffffff'], NAP: ['#0a6fc2', '#ffffff'], MIL: ['#d0021b', '#ffffff'], TRV: ['#1b75bb', '#ffffff'], TVB: ['#1b75bb', '#ffffff'], VEN: ['#7b1732', '#e0b040'], VER: ['#14387f', '#ffd400'], UDI: ['#111111', '#ffffff'], TRN: ['#111111', '#ffffff'], TOR: ['#111111', '#ffffff'], TRI: ['#b3152a', '#ffffff'], REM: ['#c8102e', '#ffffff'], MXR: ['#111111', '#d4af37'], BCR: ['#660000', '#ff9e0f'], SCA: ['#1a3f94', '#ffd83a'], CAN: ['#12479a', '#ffffff'] };
   // Mascotte trovate finora: nome e pagina che la presenta. Nessuna foto con licenza libera, quindi solo il collegamento.
@@ -41,11 +41,14 @@
     const gs = D.games.filter(g => g.round === n).sort((a, b) => a.date.localeCompare(b.date));
     const side = (g, id, a, b) => `<div class="row ${g.status === 'final' ? (a > b ? 'win' : 'lose') : ''}"><span>${dot(team(id))}${esc(team(id).name)}</span><b>${a ?? ''}</b></div>`;
     return `<h1>${n}ª giornata</h1><div class="rounds" aria-label="Giornate">${Array.from({ length: D.rounds }, (_, i) => `<a href="#giornata-${i + 1}" ${i + 1 === n ? 'aria-current="true"' : ''}>${i + 1}</a>`).join('')}</div>
-    ${gs.length ? `<div class="grid">${gs.map(g => `<a class="card" href="#partita-${esc(g.id)}"><small>${g.status === 'final' ? when(g.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' : ''}${status(g).replace('Finale', 'finale')}</small>${side(g, g.home, g.hs, g.as_)}${side(g, g.away, g.as_, g.hs)}</a>`).join('')}</div>` : '<p class="empty">Le partite di questa giornata non sono ancora state caricate.</p>'}`;
+    ${gs.length ? `<div class="grid">${gs.map(g => `<a class="card" href="#partita-${esc(g.id)}"><small>${g.status === 'final' ? when(g.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' : ''}${status(g).replace('Finale', 'finale')}</small>${side(g, g.home, g.hs, g.as_)}${side(g, g.away, g.as_, g.hs)}</a>`).join('')}</div>` : '<p class="empty">Le partite di questa giornata non sono ancora state caricate.</p>'}${sfondo('STREET')}`;
   }
 
   const known = id => Object.values(D.rosters).some(r => r.some(p => p.id === id));
-  const film = g => (/^[\w-]{11}$/.test(g.yt || '') ? `<iframe src="https://www.youtube-nocookie.com/embed/${g.yt}?playsinline=1" title="Highlights ${esc(team(g.home).name)} – ${esc(team(g.away).name)}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>` : '') + `<p>${esc(team(g.home).name)} – ${esc(team(g.away).name)}, ${when(g.date, { day: 'numeric', month: 'long' })}. <a href="${safe(g.url)}" target="_blank" rel="noopener">Apri la partita e i suoi video sul sito della Lega</a></p>`;
+  const film = g => {
+    const yt = /^[\w-]{11}$/.test(g.yt || ''), url = yt ? `https://www.youtube.com/watch?v=${g.yt}` : g.video.id ? `https://www.legabasket.it/lba-tv/video/${Number(g.video.id)}` : safe(g.url);
+    return (yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${g.yt}?playsinline=1" title="Highlights ${esc(team(g.home).name)} – ${esc(team(g.away).name)}" loading="lazy" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>` : '') + `<p><a class="btn" href="${url}" target="_blank" rel="noopener">Guarda gli highlights ${yt ? 'su YouTube' : 'sul sito della Lega'}</a></p>`;
+  };
   const COL = [['min', 'Min'], ['pts', 'Pt'], ['reb', 'Rimb'], ['ast', 'Ass'], ['fg2', 'T2'], ['fg3', 'T3'], ['ft', 'TL'], ['val', 'Val']];
   function partita(id) {
     const g = D.games.find(x => x.id === id); if (!g) return missing();
@@ -55,10 +58,10 @@
     const h = g.tot?.[g.home], a = g.tot?.[g.away], pc = x => x[1] ? `${x[0]}/${x[1]} (${Math.round(100 * x[0] / x[1])}%)` : '0/0';
     const cmp = h && a ? `<h2>Statistiche di squadra</h2><table class="cmp"><thead><tr><th class="l">${esc(team(g.home).name)}</th><th></th><th>${esc(team(g.away).name)}</th></tr></thead><tbody>${[['Tiri da due', pc(h.fg2), pc(a.fg2)], ['Tiri da tre', pc(h.fg3), pc(a.fg3)], ['Tiri liberi', pc(h.ft), pc(a.ft)], ['Rimbalzi', h.reb, a.reb], ['Assist', h.ast, a.ast], ['Palle recuperate', h.stl, a.stl], ['Palle perse', h.to, a.to]].map(x => `<tr><td class="l">${esc(x[1])}</td><td>${x[0]}</td><td>${esc(x[2])}</td></tr>`).join('')}</tbody></table>` : '';
     const qs = g.q?.length ? `<p class="qs">${g.q.map((q, i) => `<span>${i < 4 ? i + 1 + '° quarto' : 'Suppl.'} <b>${num(q[0])}–${num(q[1])}</b></span>`).join('')}</p>` : '';
-    const vid = g.video ? `<h2>Highlights</h2>${film(g)}` : '';
+    const vid = g.video ? `<h2>Highlights</h2>${film(g)}` : g.status === 'final' ? '<p class="muted">Gli highlights non sono ancora disponibili: di solito arrivano poco dopo la partita.</p>' : '';
     return `<p><a href="#giornata-${g.round}">Torna alla ${g.round}ª giornata</a></p><h1>${esc(team(g.home).name)} – ${esc(team(g.away).name)}</h1><p class="muted">${full(g.date)}</p>
     <div class="score"><a href="#squadra-${esc(g.home)}">${esc(team(g.home).name)}</a><div><div class="big">${g.hs == null ? 'vs' : `${num(g.hs)}–${num(g.as_)}`}</div>${g.status === 'final' ? status(g) : g.status === 'live' ? 'In corso ' + esc(g.clock) : 'Da giocare'}</div><a href="#squadra-${esc(g.away)}">${esc(team(g.away).name)}</a></div>
-    ${qs}${sc}${cmp}${vid}${box}${g.box && [[g.home, g.hs], [g.away, g.as_]].some(([t, n]) => g.box[t].reduce((s, p) => s + p.pts, 0) !== n) ? '<p class="muted">Le statistiche dei giocatori arrivano dalla Lega un po’ dopo il punteggio: ora non sono complete.</p>' : ''}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
+    ${qs}${vid}${sc}${cmp}${box}${g.box && [[g.home, g.hs], [g.away, g.as_]].some(([t, n]) => g.box[t].reduce((s, p) => s + p.pts, 0) !== n) ? '<p class="muted">Le statistiche dei giocatori arrivano dalla Lega un po’ dopo il punteggio: ora non sono complete.</p>' : ''}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
     ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}`;
   }
 
@@ -69,11 +72,12 @@
   function squadra(id) {
     const t = D.teams.find(x => x.id === id); if (!t) return missing();
     const i = D.standings.findIndex(s => s.team === id), s = D.standings[i], r = D.rosters[id] || [], al = D.coaches?.[id];
-    const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date));
+    const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date)), hl = gs.findLast(g => g.status === 'final' && g.video);
     return `<p><a href="#squadre">Tutte le squadre</a></p><h1>${dot(t)}${esc(t.name)}</h1>${s ? `<p class="muted">${i + 1}ª in classifica, ${s.pts} punti, ${s.w} vinte e ${s.l} perse</p>` : ''}
     <button id="setfav" data-code="${esc(t.code)}" aria-pressed="${t.code === fav}">${t.code === fav ? '★ È la tua preferita' : '☆ Scegli come preferita'}</button>
     ${MASCOTS[t.code] ? `<p>Mascotte: <a href="${safe(MASCOTS[t.code][1])}" target="_blank" rel="noopener">${esc(MASCOTS[t.code][0])}</a></p>` : ''}
     ${sfondo(t.code)}
+    ${hl ? `<h2>Ultimi highlights</h2><p><a href="#partita-${esc(hl.id)}">${esc(team(hl.home).name)} – ${esc(team(hl.away).name)}</a>, ${when(hl.date, { day: 'numeric', month: 'long' })}</p>${film(hl)}` : ''}
     ${al ? `<h2>Allenatore</h2><div class="grid"><div class="card player">${P[al.id] ? `<button class="ph zoom" data-id="${esc(al.id)}" aria-label="Ingrandisci la foto di ${esc(al.name)}">${photo(al)}</button>` : photo(al)}<div><b>${esc(al.name)}</b><br><small>Capo allenatore</small></div></div></div>` : ''}
     <h2>Roster</h2>${r.length ? `<div class="grid">${r.map(p => `<div class="card player">${P[p.id] ? `<button class="ph zoom" data-id="${esc(p.id)}" aria-label="Ingrandisci la foto di ${esc(p.name)}">${photo(p)}</button>` : photo(p)}<a href="#giocatore-${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${esc([p.role, p.height && p.height + ' cm'].filter(Boolean).join(', '))}<br>${num(p.pts)} punti, ${num(p.reb)} rimbalzi, ${num(p.ast)} assist</small></a></div>`).join('')}</div>` : '<p class="empty">Il roster non è ancora collegato. Qui compariranno foto, ruolo, altezza e medie di ogni giocatore.</p>'}
     <h2>Partite</h2><table><tbody>${gs.map(g => `<tr><td class="l">${g.round}ª</td><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${g.hs == null ? when(g.date, { day: 'numeric', month: 'short' }) : g.hs + '–' + g.as_}</td></tr>`).join('')}</tbody></table>`;
@@ -81,12 +85,9 @@
   function giocatore(id) {
     for (const [tid, r] of Object.entries(D.rosters)) {
       const p = r.find(x => x.id === id); if (!p) continue;
-      const c0 = D.clips?.[p.id], clip = /^[\w-]{11}$/.test(c0?.id || '') ? c0 : null;
       const f = P[p.id], mine = g => g.box && [g.home, g.away].some(t => g.box[t].some(x => x.id === id && x.min));
-      const played = D.games.filter(g => g.status === 'final' && mine(g)).sort((a, b) => b.date.localeCompare(a.date)), g = played.find(g => g.video);
-      return `<p><a href="#squadra-${esc(tid)}">${esc(team(tid).name)}</a></p><div class="player top">${f ? `<button class="ph zoom" data-id="${esc(p.id)}" aria-label="Ingrandisci la foto di ${esc(p.name)}">${photo(p)}</button>` : photo(p)}<div><h1>${esc(p.name)}</h1><p class="muted">${esc([p.role, p.height && p.height + ' cm', p.num && 'n. ' + p.num, p.country].filter(Boolean).join(', '))}</p><button id="play">Guarda il video</button>${f ? `<p class="muted cr">Foto: <a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a></p>` : /^m-/.test(p.id) ? '' : `<p class="cr"><a href="https://www.legabasket.it/protagonisti/giocatori/${esc(p.id)}" target="_blank" rel="noopener">Vedi la foto sulla scheda ufficiale</a></p>`}</div></div>
-      <h2 id="video">${clip ? 'Azione recente' : 'Video più recente'}</h2>${clip ? `<iframe src="https://www.youtube-nocookie.com/embed/${clip.id}?playsinline=1" title="${esc(clip.title)}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe><p>${esc(clip.title)}, ${when(clip.at, { day: 'numeric', month: 'long' })}. Video del canale ufficiale della Lega.</p>` : g ? `<p>Highlights dell’ultima partita giocata con video disponibile. Non è una clip dedicata al solo giocatore.</p>${film(g)}` : '<p class="empty">Nessun video recente disponibile per questo giocatore.</p>'}
-      <p><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/@legabasket/search?query=${encodeURIComponent(p.name)}">Cerca ${esc(p.name)} sul canale YouTube della Lega</a></p>
+      const played = D.games.filter(g => g.status === 'final' && mine(g)).sort((a, b) => b.date.localeCompare(a.date));
+      return `<p><a href="#squadra-${esc(tid)}">${esc(team(tid).name)}</a></p><div class="player top">${f ? `<button class="ph zoom" data-id="${esc(p.id)}" aria-label="Ingrandisci la foto di ${esc(p.name)}">${photo(p)}</button>` : photo(p)}<div><h1>${esc(p.name)}</h1><p class="muted">${esc([p.role, p.height && p.height + ' cm', p.num && 'n. ' + p.num, p.country].filter(Boolean).join(', '))}</p>${/^m-/.test(p.id) && !W[p.id] ? '' : `<p>${[/^m-/.test(p.id) ? '' : `<a href="https://www.legabasket.it/protagonisti/giocatori/${esc(p.id)}" target="_blank" rel="noopener">Scheda LBA</a>`, W[p.id] ? `<a href="${safe(W[p.id])}" target="_blank" rel="noopener">Wikipedia</a>` : ''].filter(Boolean).join(' · ')}</p>`}${f ? `<p class="muted cr">Foto: <a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a></p>` : ''}</div></div>
       <h2>Medie stagionali</h2><table><tbody>${[['Partite', p.gp], ['Minuti', p.min], ['Punti', p.pts], ['Rimbalzi', p.reb], ['Assist', p.ast], ['Valutazione', p.val]].map(x => `<tr><td class="l">${x[0]}</td><td class="big">${num(x[1])}</td></tr>`).join('')}</tbody></table>
       <h2>Ultime partite</h2><table><tbody>${played.slice(0, 5).map(g => { const x = [g.home, g.away].flatMap(t => g.box[t]).find(x => x.id === id); return `<tr><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${num(x.pts)} punti</td></tr>`; }).join('')}</tbody></table>`;
     }
@@ -103,8 +104,8 @@
     const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : 'classifica';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
-    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
-    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none');
+    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
+    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.classList.toggle('strada', !!ar && ar === A.STREET); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none');
     if (move) { $('#zoom').close(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
     $('#sub').textContent = `Serie A ${D.season}. Dati del ${when(D.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
     $('#src').innerHTML = 'Fonti: ' + D.sources.map(s => `<a href="${safe(s[2])}" target="_blank" rel="noopener">${esc(s[0])}, ${esc(s[1])}</a>`).join(' · ');
@@ -116,6 +117,7 @@
       D = await r.json();
       if (!Object.keys(P).length) P = await fetch('data/photos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       if (!Object.keys(A).length) A = await fetch('data/palazzetti.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      if (!Object.keys(W).length) W = await fetch('data/wiki.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       render();
       const now = Date.now();
       if (D.games.some(g => g.status === 'live' || (g.status === 'scheduled' && now > +new Date(g.date) - 6e5 && now < +new Date(g.date) + 108e5))) wait = 20000;
@@ -124,20 +126,16 @@
   }
   function zoom(id) {
     const al = Object.values(D.coaches || {}).find(p => p?.id === id), p = al || Object.values(D.rosters).flat().find(p => p.id === id), f = P[id], z = $('#zoom'); if (!p || !f) return;
-    z.innerHTML = `<img src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}"><h2>${esc(p.name)}</h2><p class="cr">Foto: <a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a></p><p class="acts">${al ? '' : `<button data-video="${esc(id)}">Guarda il video</button>`}<button data-close>Chiudi</button></p>`;
+    z.innerHTML = `<img src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}"><h2>${esc(p.name)}</h2><p class="cr">Foto: <a href="${safe(f.page)}" target="_blank" rel="noopener">${esc(f.author)}, ${esc(f.license)}</a></p><p class="acts"><button data-close>Chiudi</button></p>`;
     z.showModal();
   }
-  function play() { $('#video')?.scrollIntoView({ block: 'start' }); const f = $('iframe'); if (f && !/autoplay/.test(f.src)) f.src += '&autoplay=1'; }
   $('#zoom').addEventListener('click', e => {
-    const b = e.target.closest('[data-video]');
-    if (b) { $('#zoom').close(); if (location.hash === '#giocatore-' + b.dataset.video) play(); else { addEventListener('hashchange', () => setTimeout(play), { once: true }); location.hash = 'giocatore-' + b.dataset.video; } }
-    else if (e.target === $('#zoom') || e.target.closest('[data-close]')) $('#zoom').close();
+    if (e.target === $('#zoom') || e.target.closest('[data-close]')) $('#zoom').close();
   });
   $('#view').addEventListener('click', e => { const b = e.target.closest('.zoom'); if (b) zoom(b.dataset.id); });
   function setFav(c) { fav = c || null; try { fav ? localStorage.setItem('preferita', fav) : localStorage.removeItem('preferita'); } catch {} theme(); render(); }
   $('#view').addEventListener('change', e => { if (e.target.id === 'fav') { setFav(e.target.value); $('#fav').focus(); } });
   $('#view').addEventListener('click', e => { const b = e.target.closest('#setfav'); if (b) { setFav(b.dataset.code === fav ? null : b.dataset.code); $('#setfav').focus(); } });
-  $('#view').addEventListener('click', e => { if (!e.target.closest('#play')) return; play(); });
   addEventListener('hashchange', () => render(true));
   let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('#install').hidden = false; });
   $('#install').onclick = () => { ask?.prompt(); $('#install').hidden = true; };

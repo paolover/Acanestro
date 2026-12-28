@@ -110,10 +110,17 @@
   "page": "https://commons.wikimedia.org/wiki/File:Tortona-duomo2.jpg"
  },
  "HOME": {
-  "nome": "Pallone da basket",
-  "src": "data/palazzetti/HOME.jpg",
-  "author": "franchise opportunities",
+  "nome": "un pallone che entra a canestro",
+  "src": "data/palazzetti/CANESTRO.jpg",
+  "author": "MarcoCrupi",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Basket.jpg"
+ },
+ "STREET": {
+  "nome": "un campo da street basket",
+  "src": "data/palazzetti/STREET.jpg",
+  "author": "PixelManiatiK",
   "license": "CC BY-SA 2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Basketball_on_a_court_in_a_gym_(34294599150).jpg"
+  "page": "https://commons.wikimedia.org/wiki/File:One_on_one.jpg"
  }
 }
