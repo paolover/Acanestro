@@ -59,14 +59,16 @@
     const cmp = h && a ? `<h2>Statistiche di squadra</h2><table class="cmp"><thead><tr><th class="l">${esc(team(g.home).name)}</th><th></th><th>${esc(team(g.away).name)}</th></tr></thead><tbody>${[['Tiri da due', pc(h.fg2), pc(a.fg2)], ['Tiri da tre', pc(h.fg3), pc(a.fg3)], ['Tiri liberi', pc(h.ft), pc(a.ft)], ['Rimbalzi', h.reb, a.reb], ['Assist', h.ast, a.ast], ['Palle recuperate', h.stl, a.stl], ['Palle perse', h.to, a.to]].map(x => `<tr><td class="l">${esc(x[1])}</td><td>${x[0]}</td><td>${esc(x[2])}</td></tr>`).join('')}</tbody></table>` : '';
     const qs = g.q?.length ? `<p class="qs">${g.q.map((q, i) => `<span>${i < 4 ? i + 1 + '° quarto' : 'Suppl.'} <b>${num(q[0])}–${num(q[1])}</b></span>`).join('')}</p>` : '';
     const vid = g.video ? `<h2>Highlights</h2>${film(g)}` : g.status === 'final' ? '<p class="muted">Gli highlights non sono ancora disponibili: di solito arrivano poco dopo la partita.</p>' : '';
+    // Le conferenze escono sui canali delle singole squadre, senza un elenco unico: il link apre la ricerca già pronta per questa partita.
+    const conf = g.status === 'final' ? `<h2>Dopo partita</h2><p><a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`conferenza stampa post partita ${team(g.home).name} ${team(g.away).name} ${when(g.date, { day: 'numeric', month: 'long', year: 'numeric' })}`)}" target="_blank" rel="noopener">Cerca la conferenza stampa su YouTube</a></p>` : '';
     return `<p><a href="#giornata-${g.round}">Torna alla ${g.round}ª giornata</a></p><h1>${esc(team(g.home).name)} – ${esc(team(g.away).name)}</h1><p class="muted">${full(g.date)}</p>
     <div class="score"><a href="#squadra-${esc(g.home)}">${esc(team(g.home).name)}</a><div><div class="big">${g.hs == null ? 'vs' : `${num(g.hs)}–${num(g.as_)}`}</div>${g.status === 'final' ? status(g) : g.status === 'live' ? 'In corso ' + esc(g.clock) : 'Da giocare'}</div><a href="#squadra-${esc(g.away)}">${esc(team(g.away).name)}</a></div>
-    ${qs}${vid}${sc}${cmp}${box}${g.box && [[g.home, g.hs], [g.away, g.as_]].some(([t, n]) => g.box[t].reduce((s, p) => s + p.pts, 0) !== n) ? '<p class="muted">Le statistiche dei giocatori arrivano dalla Lega un po’ dopo il punteggio: ora non sono complete.</p>' : ''}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
+    ${qs}${vid}${conf}${sc}${cmp}${box}${g.box && [[g.home, g.hs], [g.away, g.as_]].some(([t, n]) => g.box[t].reduce((s, p) => s + p.pts, 0) !== n) ? '<p class="muted">Le statistiche dei giocatori arrivano dalla Lega un po’ dopo il punteggio: ora non sono complete.</p>' : ''}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
     ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}`;
   }
 
   const abc = () => [...D.teams].sort((a, b) => a.name.localeCompare(b.name, 'it'));
-  const squadre = () => `<h1>Squadre</h1><p><label for="fav">Squadra preferita</label> <select id="fav"><option value="">Nessuna</option>${abc().map(t => `<option value="${esc(t.code)}" ${t.code === fav ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></p><p class="muted">L’app prende i suoi colori sociali.</p><div class="grid">${abc().map(t => `<a class="card team" href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`).join('')}</div>`;
+  const squadre = () => `<h1>Squadre</h1><p><label for="fav">Squadra preferita</label> <select id="fav"><option value="">Nessuna</option>${abc().map(t => `<option value="${esc(t.code)}" ${t.code === fav ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></p><p class="muted">L’app prende i suoi colori sociali.</p><div class="grid">${abc().map(t => `<a class="card team" href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`).join('')}</div>${sfondo('CANESTRO')}`;
   const initials = n => n.split(/\s+/).map(x => x[0]).slice(0, 2).join('');
   const photo = p => { const f = P[p.id]; return f ? `<img class="ph" src="${f.local ? esc(f.local) : safe(f.src)}" alt="${esc(p.name)}" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(initials(p.name))}</span>`; };
   function squadra(id) {
@@ -104,12 +106,15 @@
     const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : 'classifica';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
-    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
-    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.classList.toggle('strada', !!ar && ar === A.STREET); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none');
-    if (move) { $('#zoom').close(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
+    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadre' ? A.CANESTRO : k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
+    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.classList.toggle('strada', !!ar && ar === A.STREET); document.body.classList.toggle('cesto', !!ar && ar === A.CANESTRO); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none');
+    giu(); if (move) { $('#zoom').close(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
     $('#sub').textContent = `Serie A1 ${D.season}. Dati del ${when(D.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
     $('#src').innerHTML = 'Fonti: ' + D.sources.map(s => `<a href="${safe(s[2])}" target="_blank" rel="noopener">${esc(s[0])}, ${esc(s[1])}</a>`).join(' · ');
   }
+  // Nella pagina Squadre la foto parte sotto l’intestazione, così il canestro si vede intero; scorrendo sale con la pagina.
+  const giu = () => document.body.style.setProperty('--giu', Math.max(0, $('main').getBoundingClientRect().top) + 'px');
+  addEventListener('scroll', giu, { passive: true }); addEventListener('resize', giu);
   async function load() {
     let wait = 300000;
     try {

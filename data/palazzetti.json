@@ -110,11 +110,11 @@
   "page": "https://commons.wikimedia.org/wiki/File:Tortona-duomo2.jpg"
  },
  "HOME": {
-  "nome": "un pallone che entra a canestro",
-  "src": "data/palazzetti/CANESTRO.jpg",
-  "author": "MarcoCrupi",
-  "license": "CC BY-SA 3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Basket.jpg"
+  "nome": "un pallone da basket",
+  "src": "data/palazzetti/HOME.jpg",
+  "author": "franchise opportunities",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Basketball_on_a_court_in_a_gym_(34294599150).jpg"
  },
  "STREET": {
   "nome": "un campo da street basket",
@@ -122,5 +122,12 @@
   "author": "PixelManiatiK",
   "license": "CC BY-SA 2.0",
   "page": "https://commons.wikimedia.org/wiki/File:One_on_one.jpg"
+ },
+ "CANESTRO": {
+  "nome": "un canestro",
+  "src": "data/palazzetti/CANESTRO.jpg",
+  "author": "Ildar Sagdejev (Specious)",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:2011-06-07_Basketball_in_hoop_still_shot.jpg"
  }
 }
