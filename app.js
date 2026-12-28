@@ -74,12 +74,11 @@
   function squadra(id) {
     const t = D.teams.find(x => x.id === id); if (!t) return missing();
     const i = D.standings.findIndex(s => s.team === id), s = D.standings[i], r = D.rosters[id] || [], al = D.coaches?.[id];
-    const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date)), hl = gs.findLast(g => g.status === 'final' && g.video);
+    const gs = D.games.filter(g => g.home === id || g.away === id).sort((a, b) => a.date.localeCompare(b.date));
     return `<p><a href="#squadre">Tutte le squadre</a></p><h1>${dot(t)}${esc(t.name)}</h1>${s ? `<p class="muted">${i + 1}ª in classifica, ${s.pts} punti, ${s.w} vinte e ${s.l} perse</p>` : ''}
     <button id="setfav" data-code="${esc(t.code)}" aria-pressed="${t.code === fav}">${t.code === fav ? '★ È la tua preferita' : '☆ Scegli come preferita'}</button>
     ${MASCOTS[t.code] ? `<p>Mascotte: <a href="${safe(MASCOTS[t.code][1])}" target="_blank" rel="noopener">${esc(MASCOTS[t.code][0])}</a></p>` : ''}
     ${sfondo(t.code)}
-    ${hl ? `<h2>Ultimi highlights</h2><p><a href="#partita-${esc(hl.id)}">${esc(team(hl.home).name)} – ${esc(team(hl.away).name)}</a>, ${when(hl.date, { day: 'numeric', month: 'long' })}</p>${film(hl)}` : ''}
     ${al ? `<h2>Allenatore</h2><div class="grid"><div class="card player">${P[al.id] ? `<button class="ph zoom" data-id="${esc(al.id)}" aria-label="Ingrandisci la foto di ${esc(al.name)}">${photo(al)}</button>` : photo(al)}<div><b>${esc(al.name)}</b><br><small>Capo allenatore</small></div></div></div>` : ''}
     <h2>Roster</h2>${r.length ? `<div class="grid">${r.map(p => `<div class="card player">${P[p.id] ? `<button class="ph zoom" data-id="${esc(p.id)}" aria-label="Ingrandisci la foto di ${esc(p.name)}">${photo(p)}</button>` : photo(p)}<a href="#giocatore-${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${esc([p.role, p.height && p.height + ' cm'].filter(Boolean).join(', '))}<br>${num(p.pts)} punti, ${num(p.reb)} rimbalzi, ${num(p.ast)} assist</small></a></div>`).join('')}</div>` : '<p class="empty">Il roster non è ancora collegato. Qui compariranno foto, ruolo, altezza e medie di ogni giocatore.</p>'}
     <h2>Partite</h2><table><tbody>${gs.map(g => `<tr><td class="l">${g.round}ª</td><td class="l"><a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a></td><td>${g.hs == null ? when(g.date, { day: 'numeric', month: 'short' }) : g.hs + '–' + g.as_}</td></tr>`).join('')}</tbody></table>`;
