@@ -1,5 +1,5 @@
 {
-  let D = null, P = {}, A = {}, W = {}, last = '';
+  let D = null, P = {}, A = {}, W = {}, R = '', last = '';
   // Colori sociali: [scuro, chiaro]. Senza una preferita l'app usa il giallo e blu di Verona.
   const COLORS = { BOL: ['#111111', '#ffffff'], VAR: ['#c8102e', '#ffffff'], NAP: ['#0a6fc2', '#ffffff'], MIL: ['#d0021b', '#ffffff'], TRV: ['#1b75bb', '#ffffff'], TVB: ['#1b75bb', '#ffffff'], VEN: ['#7b1732', '#e0b040'], VER: ['#14387f', '#ffd400'], UDI: ['#111111', '#ffffff'], TRN: ['#111111', '#ffffff'], TOR: ['#111111', '#ffffff'], TRI: ['#b3152a', '#ffffff'], REM: ['#c8102e', '#ffffff'], MXR: ['#111111', '#d4af37'], BCR: ['#660000', '#ff9e0f'], SCA: ['#1a3f94', '#ffd83a'], CAN: ['#12479a', '#ffffff'] };
   // Mascotte trovate finora: nome e pagina che la presenta. Nessuna foto con licenza libera, quindi solo il collegamento.
@@ -99,10 +99,10 @@
   function render(move) {
     if (!D) return;
     const h = decodeURIComponent(location.hash.slice(1)) || 'classifica', i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), v = i < 0 ? '' : h.slice(i + 1);
-    const html = ({ classifica, partite: () => partite(), giornata: () => partite(+v), partita: () => partita(v), squadre, squadra: () => squadra(v), giocatore: () => giocatore(v) }[k] || missing)();
+    const html = ({ classifica, partite: () => partite(), giornata: () => partite(+v), partita: () => partita(v), squadre, squadra: () => squadra(v), giocatore: () => giocatore(v), regolamento: () => R || '<h1>Regolamento</h1><p class="empty">Non riesco a caricare il regolamento. Controlla la connessione: riprovo tra poco.</p>' }[k] || missing)();
     const x = $('.rounds')?.scrollLeft;
     if (html !== last) { $('#view').innerHTML = html; last = html; }
-    const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : 'classifica';
+    const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : k === 'regolamento' ? k : 'classifica';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
     const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadre' ? A.CANESTRO : k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
@@ -122,6 +122,7 @@
       if (!Object.keys(P).length) P = await fetch('data/photos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       if (!Object.keys(A).length) A = await fetch('data/palazzetti.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       if (!Object.keys(W).length) W = await fetch('data/wiki.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      if (!R) R = await fetch('data/regolamento.html', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
       render();
       const now = Date.now();
       if (D.games.some(g => g.status === 'live' || (g.status === 'scheduled' && now > +new Date(g.date) - 6e5 && now < +new Date(g.date) + 108e5))) wait = 20000;
