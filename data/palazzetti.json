@@ -129,5 +129,13 @@
   "author": "Ildar Sagdejev (Specious)",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:2011-06-07_Basketball_in_hoop_still_shot.jpg"
+ },
+ "ARBITRI": {
+  "nome": "tre arbitri al tavolo (foto ritagliata)",
+  "src": "data/palazzetti/ARBITRI.jpg",
+  "alta": "data/palazzetti/ARBITRI-alta.jpg",
+  "author": "Michael Barera",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Eastern_New_Mexico_vs._Texas_A%26M%E2%80%93Commerce_men%27s_basketball_2016_35.jpg"
  }
 }

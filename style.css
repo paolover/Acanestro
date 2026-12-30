@@ -49,3 +49,8 @@ body.cesto::before{background:linear-gradient(#0006,#0004),var(--foto) 36% cente
 .reg{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:10px 0}.reg summary{padding:14px 16px;min-height:52px;cursor:pointer;font:600 20px/1.2 "Barlow Condensed","Arial Narrow",sans-serif}.reg[open] summary{border-bottom:1px solid var(--line)}.reg>div{padding:4px 16px 14px;max-width:76ch}
 .reg dt{font-weight:600;margin-top:14px}.reg dd{margin:2px 0 0}.mis{font-weight:600}.reg figure{margin:14px 0}.reg figcaption{font-size:15px;color:var(--soft);margin-top:6px}.campo{display:block;width:100%;max-width:440px;margin:auto}.passi{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.passi figure{margin:0}.passi svg{display:block;width:100%;max-width:300px;margin:auto}
 @media(max-width:480px){nav .wrap{gap:0;justify-content:space-between;padding-inline:8px}nav a{padding-inline:7px}}@media(max-width:350px){nav a{padding-inline:4px;font-size:14px}}
+.arena .reg,.arena .reg .muted{color:var(--ink)}.arbitri main>table{background:color-mix(in srgb,var(--card) 80%,transparent)}
+.arena main table .muted{color:var(--soft)}
+/* La foto degli arbitri parte sotto l’intestazione; lo spazio prima della tabella la lascia vedere. */
+body.arbitri::before{background:linear-gradient(#0006,#0003),var(--foto) top/cover;transform:translateY(var(--giu,0))}.arbitri main h1+p{margin-bottom:min(34vw,420px)}
+@media(max-aspect-ratio:3/4){body.arbitri::before{background:linear-gradient(#0006,#0003),var(--alta) top/100% auto no-repeat,#b08a5e}.arbitri main h1+p{margin-bottom:74vw}}

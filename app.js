@@ -64,7 +64,7 @@
     return `<p><a href="#giornata-${g.round}">Torna alla ${g.round}ª giornata</a></p><h1>${esc(team(g.home).name)} – ${esc(team(g.away).name)}</h1><p class="muted">${full(g.date)}</p>
     <div class="score"><a href="#squadra-${esc(g.home)}">${esc(team(g.home).name)}</a><div><div class="big">${g.hs == null ? 'vs' : `${num(g.hs)}–${num(g.as_)}`}</div>${g.status === 'final' ? status(g) : g.status === 'live' ? 'In corso ' + esc(g.clock) : 'Da giocare'}</div><a href="#squadra-${esc(g.away)}">${esc(team(g.away).name)}</a></div>
     ${qs}${vid}${conf}${sc}${cmp}${box}${g.box && [[g.home, g.hs], [g.away, g.as_]].some(([t, n]) => g.box[t].reduce((s, p) => s + p.pts, 0) !== n) ? '<p class="muted">Le statistiche dei giocatori arrivano dalla Lega un po’ dopo il punteggio: ora non sono complete.</p>' : ''}${g.status === 'final' && !g.box ? '<p class="empty">Il tabellino completo di questa partita non è ancora collegato.</p>' : ''}
-    ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}`;
+    ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}${sfondo(team(g.home).code)}`;
   }
 
   const abc = () => [...D.teams].sort((a, b) => a.name.localeCompare(b.name, 'it'));
@@ -99,14 +99,14 @@
   function render(move) {
     if (!D) return;
     const h = decodeURIComponent(location.hash.slice(1)) || 'classifica', i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), v = i < 0 ? '' : h.slice(i + 1);
-    const html = ({ classifica, partite: () => partite(), giornata: () => partite(+v), partita: () => partita(v), squadre, squadra: () => squadra(v), giocatore: () => giocatore(v), regolamento: () => R || '<h1>Regolamento</h1><p class="empty">Non riesco a caricare il regolamento. Controlla la connessione: riprovo tra poco.</p>' }[k] || missing)();
+    const html = ({ classifica, partite: () => partite(), giornata: () => partite(+v), partita: () => partita(v), squadre, squadra: () => squadra(v), giocatore: () => giocatore(v), regolamento: () => R ? R + sfondo('ARBITRI') : '<h1>Regolamento</h1><p class="empty">Non riesco a caricare il regolamento. Controlla la connessione: riprovo tra poco.</p>' }[k] || missing)();
     const x = $('.rounds')?.scrollLeft;
     if (html !== last) { $('#view').innerHTML = html; last = html; }
     const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : k === 'regolamento' ? k : 'classifica';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
-    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadre' ? A.CANESTRO : k === 'squadra' && A[D.teams.find(t => t.id === v)?.code];
-    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.classList.toggle('strada', !!ar && ar === A.STREET); document.body.classList.toggle('cesto', !!ar && ar === A.CANESTRO); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none');
+    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadre' ? A.CANESTRO : k === 'regolamento' ? A.ARBITRI : (k === 'squadra' || k === 'partita') && A[D.teams.find(t => t.id === (k === 'squadra' ? v : D.games.find(g => g.id === v)?.home))?.code];
+    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.classList.toggle('strada', !!ar && ar === A.STREET); document.body.classList.toggle('cesto', !!ar && ar === A.CANESTRO); document.body.classList.toggle('arbitri', !!ar && ar === A.ARBITRI); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none'); document.body.style.setProperty('--alta', ar ? `url("${ar.alta || ar.src}")` : 'none');
     giu(); if (move) { $('#zoom').close(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
     $('#sub').textContent = `Serie A1 ${D.season}. Dati del ${when(D.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
     $('#src').innerHTML = 'Fonti: ' + D.sources.map(s => `<a href="${safe(s[2])}" target="_blank" rel="noopener">${esc(s[0])}, ${esc(s[1])}</a>`).join(' · ');
