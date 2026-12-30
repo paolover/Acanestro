@@ -38,14 +38,20 @@ for (let n = 1; n <= ROUNDS; n++) {
     games.push({ id: sid(m.id), round: n, date: m.match_datetime, home: sid(m.h_team_id), away: sid(m.v_team_id), hs: status === 'scheduled' ? null : m.home_final_score, as_: status === 'scheduled' ? null : m.visitor_final_score, status, place: [m.plant_name, m.town_name].filter(Boolean).join(', '), url: `https://www.legabasket.it/game/${m.id}`, box: o?.box || null, tot: o?.tot || null, q: o?.q || null, ot: o?.ot || 0, video: o?.video || null, yt: o?.yt || null, fin: o?.fin || false, ok: o?.ok || false, letto: o?.letto || null });
   }
 }
-const row = p => ({ id: sid(p.player_id), name: `${p.player_name} ${cap(p.player_surname)}`, min: p.min, pts: p.pun, reb: p.rimbalzi_t, ast: p.ass, fg2: `${p.t2_r}/${p.t2_t}`, fg3: `${p.t3_r}/${p.t3_t}`, ft: `${p.tl_r}/${p.tl_t}`, val: p.val_lega });
-const tot = t => ({ pts: t.pun, fg2: [t.t2_r, t.t2_t], fg3: [t.t3_r, t.t3_t], ft: [t.tl_r, t.tl_t], reb: t.rimbalzi_t, ast: t.ass, to: t.palle_p, stl: t.palle_r });
+const row = p => ({ id: sid(p.player_id), name: `${p.player_name} ${cap(p.player_surname)}`, min: p.min, pts: p.pun, reb: p.rimbalzi_t, ast: p.ass, fg2: `${p.t2_r}/${p.t2_t}`, fg3: `${p.t3_r}/${p.t3_t}`, ft: `${p.tl_r}/${p.tl_t}`, val: p.val_lega, ro: p.rimbalzi_o, stl: p.palle_r, to: p.palle_p, blk: p.stoppate_dat, fd: p.falli_sf });
+const tot = t => ({ pts: t.pun, fg2: [t.t2_r, t.t2_t], fg3: [t.t3_r, t.t3_t], ft: [t.tl_r, t.tl_t], reb: t.rimbalzi_t, ast: t.ass, to: t.palle_p, stl: t.palle_r, ro: t.rimbalzi_o, blk: t.stoppate_dat, fd: t.falli_sf, val: t.val_lega });
 // Il tabellino della Lega arriva in ritardo sul punteggio e può essere corretto dopo la partita:
 // "ok" = i punti dei giocatori e i totali coincidono col risultato; "fin" = ok e partita di almeno 36 ore fa, non si rilegge più.
 const torna = g => !!g.box && !!g.tot && [[g.home, g.hs], [g.away, g.as_]].every(([t, n]) => g.tot[t]?.pts === n && g.box[t].reduce((s, p) => s + p.pts, 0) === n);
 for (const g of games) {
   g.ok = g.status === 'final' && torna(g);
   if (!g.ok) g.fin = false;
+  // Partite lette prima che si salvassero stoppate, recuperi e falli subiti: basta rileggere il tabellino.
+  if (g.fin && g.tot[g.home].blk == null) {
+    try { const { scores: s } = await get(`championships/get-championships-matches-scores-by-id?id=${g.id}`); g.box = { [g.home]: s.ht.rows.map(row), [g.away]: s.vt.rows.map(row) }; g.tot = { [g.home]: tot(s.ht.totals), [g.away]: tot(s.vt.totals) }; }
+    catch (e) { console.error('tabellino', g.id, e.message); }
+    continue;
+  }
   if (g.status === 'scheduled' || g.fin || (g.ok && Date.now() - new Date(g.letto || 0) < 36e5)) continue;
   try {
     const { scores: s } = await get(`championships/get-championships-matches-scores-by-id?id=${g.id}`);

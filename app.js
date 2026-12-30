@@ -67,6 +67,50 @@
     ${safe(g.url) ? `<p><a class="btn" href="${safe(g.url)}" target="_blank" rel="noopener">Apri sul sito della Lega</a></p>` : ''}${sfondo(team(g.home).code)}`;
   }
 
+  // Statistiche: tutto calcolato dai tabellini delle partite finite.
+  // Ogni voce: titolo, valore, cifre decimali, minimo per entrare in classifica, dettaglio, true se è meglio il valore basso.
+  const perc = k => s => 100 * s[k][0] / s[k][1], media = k => s => s[k] / s.gp, tiri = k => s => `${s[k][0]} su ${s[k][1]}`;
+  const VOCI = [['Punti', media('pts')], ['Rimbalzi', media('reb')], ['Assist', media('ast')], ['Valutazione', media('val')], ['Stoppate', media('blk')], ['Palle recuperate', media('stl')],
+    ['Tiri liberi', perc('ft'), '%', 'ft', tiri('ft')], ['Tiri da due', perc('fg2'), '%', 'fg2', tiri('fg2')], ['Tiri da tre', perc('fg3'), '%', 'fg3', tiri('fg3')], ['Triple segnate', s => s.fg3[0] / s.gp], ['Liberi segnati', s => s.ft[0] / s.gp],
+    ['Rimbalzi in attacco', media('ro')], ['Falli subiti', media('fd')], ['Più palle perse', media('to')]];
+  const MIN = { ft: 2.5, fg2: 5, fg3: 2.5 };   // tiri tentati, in media per ogni partita della squadra, per entrare nelle percentuali
+  function somma(quali) {
+    const S = {};
+    for (const g of [...D.games].sort((a, b) => a.date.localeCompare(b.date))) if (g.status === 'final' && g.box && g.tot) for (const [id, t, x, altri] of quali(g)) {
+      const s = S[id] ||= { id, gp: 0, min: 0, pts: 0, reb: 0, ast: 0, val: 0, ro: 0, stl: 0, to: 0, blk: 0, fd: 0, contro: 0, fg2: [0, 0], fg3: [0, 0], ft: [0, 0] };
+      s.gp++; s.t = t; s.name = x.name; s.contro += altri || 0;
+      for (const k of ['min', 'pts', 'reb', 'ast', 'val', 'ro', 'stl', 'to', 'blk', 'fd']) s[k] += x[k] || 0;
+      for (const k of ['fg2', 'fg3', 'ft']) { const [a, b] = Array.isArray(x[k]) ? x[k] : x[k].split('/').map(Number); s[k][0] += a; s[k][1] += b; }
+    }
+    return Object.values(S);
+  }
+  const uno = v => v.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  function podio(titolo, righe, nota) {   // righe: [nome in HTML, valore scritto, dettaglio, valore]; a pari valore, stessa posizione
+    let pos = 0; const tr = righe.map((r, i) => { if (!i || r[1] !== righe[i - 1][1]) pos = i + 1; return `<tr><td class="l pos">${pos}</td><td class="l">${r[0]}${r[2] ? `<br><span class="muted">${r[2]}</span>` : ''}</td><td class="big">${r[1]}</td></tr>`; });
+    return `<section class="card stat"><h2>${titolo}</h2>${nota ? `<p class="muted">${nota}</p>` : ''}${tr.length ? `<table><tbody>${tr.slice(0, 5).join('')}</tbody></table>${tr.length > 5 ? `<details><summary>Vedi fino al ${tr.length}º posto</summary><table><tbody>${tr.slice(5).join('')}</tbody></table></details>` : ''}` : '<p>Non ci sono ancora abbastanza partite.</p>'}</section>`;
+  }
+  const nome = (id, n) => known(id) ? `<a href="#giocatore-${esc(id)}">${esc(n)}</a>` : `<b>${esc(n)}</b>`;
+  function statistiche(v) {
+    const giocate = {}; for (const g of D.games) if (g.status === 'final' && g.box) for (const t of [g.home, g.away]) giocate[t] = (giocate[t] || 0) + 1;
+    const sq = v === 'squadre', top = (S, voci, chi, quanti) => voci.map(([titolo, f, u, m, det, basso]) => {
+      const L = S.filter(s => sq || (m ? s[m][1] / giocate[s.t] >= MIN[m] : s.gp >= giocate[s.t] / 2)).map(s => [chi(s), f(s), det ? det(s) : '', s]).filter(r => Number.isFinite(r[1])).sort((a, b) => (basso ? a[1] - b[1] : b[1] - a[1]) || b[3].gp - a[3].gp).slice(0, quanti);
+      return podio(titolo, L.map(r => [r[0], uno(r[1]) + (u || ''), sq ? r[2] : [esc(team(r[3].t).name), r[2]].filter(Boolean).join(', ')]), !sq && m ? `Almeno ${num(MIN[m])} tentati per ogni partita della squadra` : '');
+    }).join('');
+    const tabs = `<p class="acts tabs"><a class="btn" href="#statistiche" ${sq ? '' : 'aria-current="true"'}>Giocatori</a><a class="btn" href="#statistiche-squadre" ${sq ? 'aria-current="true"' : ''}>Squadre</a></p>`;
+    if (sq) {
+      const S = somma(g => [[g.home, g.home, g.tot[g.home], g.as_], [g.away, g.away, g.tot[g.away], g.hs]]);
+      const voci = VOCI.map(x => x[0] === 'Più palle perse' ? ['Meno palle perse', x[1], '', '', '', true] : x[0] === 'Punti' ? ['Punti segnati', x[1]] : x);
+      voci.splice(1, 0, ['Miglior difesa', media('contro'), '', '', () => 'punti subiti', true]);
+      return `<h1>Statistiche</h1>${tabs}<p class="muted">Medie a partita e percentuali di tiro delle squadre, dalle partite finite.</p><div class="grid">${top(S, voci, s => link(s.id), 16)}</div>`;
+    }
+    const righe = g => [g.home, g.away].flatMap(t => g.box[t].filter(p => p.min || p.pts).map(p => [p.id, t, p]));
+    const S = somma(righe);
+    const R1 = D.games.filter(g => g.status === 'final' && g.box).flatMap(g => righe(g).map(([, t, p]) => ({ p, t, g })));
+    const rec = [['Punti', p => p.pts], ['Rimbalzi', p => p.reb], ['Assist', p => p.ast], ['Valutazione', p => p.val], ['Triple segnate', p => +p.fg3.split('/')[0]], ['Stoppate', p => p.blk || 0]].map(([titolo, f]) =>
+      podio(titolo, [...R1].sort((a, b) => f(b.p) - f(a.p)).slice(0, 10).map(({ p, t, g }) => [nome(p.id, p.name), num(f(p)), `<a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a>`]))).join('');
+    return `<h1>Statistiche</h1>${tabs}<p class="muted">Medie a partita e percentuali di tiro, dalle partite finite. Nelle medie entra chi ha giocato almeno metà delle partite della sua squadra.</p><div class="grid">${top(S, VOCI, s => nome(s.id, s.name), 20)}</div><h2>Record in una sola partita</h2><div class="grid">${rec}</div>`;
+  }
+
   const abc = () => [...D.teams].sort((a, b) => a.name.localeCompare(b.name, 'it'));
   const squadre = () => `<h1>Squadre</h1><p><label for="fav">Squadra preferita</label> <select id="fav"><option value="">Nessuna</option>${abc().map(t => `<option value="${esc(t.code)}" ${t.code === fav ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></p><p class="muted">L’app prende i suoi colori sociali.</p><div class="grid">${abc().map(t => `<a class="card team" href="#squadra-${esc(t.id)}">${dot(t)}${esc(t.name)}</a>`).join('')}</div>${sfondo('CANESTRO')}`;
   const initials = n => n.split(/\s+/).map(x => x[0]).slice(0, 2).join('');
@@ -99,10 +143,10 @@
   function render(move) {
     if (!D) return;
     const h = decodeURIComponent(location.hash.slice(1)) || 'classifica', i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), v = i < 0 ? '' : h.slice(i + 1);
-    const html = ({ classifica, partite: () => partite(), giornata: () => partite(+v), partita: () => partita(v), squadre, squadra: () => squadra(v), giocatore: () => giocatore(v), regolamento: () => R ? R + sfondo('ARBITRI') : '<h1>Regolamento</h1><p class="empty">Non riesco a caricare il regolamento. Controlla la connessione: riprovo tra poco.</p>' }[k] || missing)();
+    const html = ({ classifica, partite: () => partite(), giornata: () => partite(+v), partita: () => partita(v), squadre, squadra: () => squadra(v), giocatore: () => giocatore(v), statistiche: () => statistiche(v), regolamento: () => R ? R + sfondo('ARBITRI') : '<h1>Regolamento</h1><p class="empty">Non riesco a caricare il regolamento. Controlla la connessione: riprovo tra poco.</p>' }[k] || missing)();
     const x = $('.rounds')?.scrollLeft;
     if (html !== last) { $('#view').innerHTML = html; last = html; }
-    const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : k === 'regolamento' ? k : 'classifica';
+    const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : k === 'regolamento' || k === 'statistiche' ? k : 'classifica';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
     const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadre' ? A.CANESTRO : k === 'regolamento' ? A.ARBITRI : (k === 'squadra' || k === 'partita') && A[D.teams.find(t => t.id === (k === 'squadra' ? v : D.games.find(g => g.id === v)?.home))?.code];
