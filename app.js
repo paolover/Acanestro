@@ -101,14 +101,14 @@
       const S = somma(g => [[g.home, g.home, g.tot[g.home], g.as_], [g.away, g.away, g.tot[g.away], g.hs]]);
       const voci = VOCI.map(x => x[0] === 'Più palle perse' ? ['Meno palle perse', x[1], '', '', '', true] : x[0] === 'Punti' ? ['Punti segnati', x[1]] : x);
       voci.splice(1, 0, ['Miglior difesa', media('contro'), '', '', () => 'punti subiti', true]);
-      return `<h1>Statistiche</h1>${tabs}<p class="muted">Medie a partita e percentuali di tiro delle squadre, dalle partite finite.</p><div class="grid">${top(S, voci, s => link(s.id), 16)}</div>`;
+      return `<h1>Statistiche</h1>${tabs}<p class="muted">Medie a partita e percentuali di tiro delle squadre, dalle partite finite.</p><div class="grid">${top(S, voci, s => link(s.id), 16)}</div>${sfondo('LAVAGNA')}`;
     }
     const righe = g => [g.home, g.away].flatMap(t => g.box[t].filter(p => p.min || p.pts).map(p => [p.id, t, p]));
     const S = somma(righe);
     const R1 = D.games.filter(g => g.status === 'final' && g.box).flatMap(g => righe(g).map(([, t, p]) => ({ p, t, g })));
     const rec = [['Punti', p => p.pts], ['Rimbalzi', p => p.reb], ['Assist', p => p.ast], ['Valutazione', p => p.val], ['Triple segnate', p => +p.fg3.split('/')[0]], ['Stoppate', p => p.blk || 0]].map(([titolo, f]) =>
       podio(titolo, [...R1].sort((a, b) => f(b.p) - f(a.p)).slice(0, 10).map(({ p, t, g }) => [nome(p.id, p.name), num(f(p)), `<a href="#partita-${esc(g.id)}">${esc(team(g.home).name)} – ${esc(team(g.away).name)}</a>`]))).join('');
-    return `<h1>Statistiche</h1>${tabs}<p class="muted">Medie a partita e percentuali di tiro, dalle partite finite. Nelle medie entra chi ha giocato almeno metà delle partite della sua squadra.</p><div class="grid">${top(S, VOCI, s => nome(s.id, s.name), 20)}</div><h2>Record in una sola partita</h2><div class="grid">${rec}</div>`;
+    return `<h1>Statistiche</h1>${tabs}<p class="muted">Medie a partita e percentuali di tiro, dalle partite finite. Nelle medie entra chi ha giocato almeno metà delle partite della sua squadra.</p><div class="grid">${top(S, VOCI, s => nome(s.id, s.name), 20)}</div><h2>Record in una sola partita</h2><div class="grid">${rec}</div>${sfondo('LAVAGNA')}`;
   }
 
   const abc = () => [...D.teams].sort((a, b) => a.name.localeCompare(b.name, 'it'));
@@ -149,8 +149,8 @@
     const tab = /^(partit|giornata)/.test(k) ? 'partite' : /^(squadr|giocatore)/.test(k) ? 'squadre' : k === 'regolamento' || k === 'statistiche' ? k : 'classifica';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const rs = $('.rounds'); if (rs) { const c = rs.querySelector('[aria-current]'); rs.scrollLeft = move || x == null ? c.offsetLeft - rs.clientWidth / 2 : x; }
-    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadre' ? A.CANESTRO : k === 'regolamento' ? A.ARBITRI : (k === 'squadra' || k === 'partita') && A[D.teams.find(t => t.id === (k === 'squadra' ? v : D.games.find(g => g.id === v)?.home))?.code];
-    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.classList.toggle('strada', !!ar && ar === A.STREET); document.body.classList.toggle('cesto', !!ar && ar === A.CANESTRO); document.body.classList.toggle('arbitri', !!ar && ar === A.ARBITRI); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none'); document.body.style.setProperty('--alta', ar ? `url("${ar.alta || ar.src}")` : 'none');
+    const casa = k === 'classifica', ar = casa ? A.HOME : k === 'partite' || k === 'giornata' ? A.STREET : k === 'squadre' ? A.CANESTRO : k === 'regolamento' ? A.ARBITRI : k === 'statistiche' ? A.LAVAGNA : (k === 'squadra' || k === 'partita') && A[D.teams.find(t => t.id === (k === 'squadra' ? v : D.games.find(g => g.id === v)?.home))?.code];
+    document.body.classList.toggle('arena', !!ar); document.body.classList.toggle('casa', casa && !!ar); document.body.classList.toggle('strada', !!ar && ar === A.STREET); document.body.classList.toggle('cesto', !!ar && ar === A.CANESTRO); document.body.classList.toggle('arbitri', !!ar && ar === A.ARBITRI); document.body.classList.toggle('lavagna', !!ar && ar === A.LAVAGNA); document.body.style.setProperty('--foto', ar ? `url("${ar.src}")` : 'none'); document.body.style.setProperty('--alta', ar ? `url("${ar.alta || ar.src}")` : 'none');
     giu(); if (move) { $('#zoom').close(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
     $('#sub').textContent = `Serie A1 ${D.season}. Dati del ${when(D.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
     $('#src').innerHTML = 'Fonti: ' + D.sources.map(s => `<a href="${safe(s[2])}" target="_blank" rel="noopener">${esc(s[0])}, ${esc(s[1])}</a>`).join(' · ');

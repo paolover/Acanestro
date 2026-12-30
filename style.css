@@ -55,3 +55,7 @@ body.cesto::before{background:linear-gradient(#0006,#0004),var(--foto) 36% cente
 /* La foto degli arbitri parte sotto l’intestazione; lo spazio prima della tabella la lascia vedere. */
 body.arbitri::before{background:linear-gradient(#0006,#0003),var(--foto) top/cover;transform:translateY(var(--giu,0))}.arbitri main h1+p{margin-bottom:min(34vw,420px)}
 @media(max-aspect-ratio:3/4){body.arbitri::before{background:linear-gradient(#0006,#0003),var(--alta) top/100% auto no-repeat,#b08a5e}.arbitri main h1+p{margin-bottom:74vw}}
+/* Statistiche: la lavagnetta sotto il titolo; in alto la foto sfuma nel nero. */
+body.lavagna::before{background:linear-gradient(#0d0e12,#0d0e12e0 12%,#0003 28%,#0003),var(--foto) top/cover;transform:translateY(var(--giu,0))}.lavagna .tabs{margin-bottom:min(42vw,480px)}.arena .card .muted{color:var(--soft)}
+@media(max-aspect-ratio:3/4){body.lavagna::before{background:linear-gradient(#0d0e12,#0d0e12e0 18vw,#0002 40vw,#0002),var(--alta) top/100% auto no-repeat,#0d0e12}.lavagna .tabs{margin-bottom:92vw}}
+.arena main .card h2,.arena main .btn{text-shadow:none}

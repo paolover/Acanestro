@@ -137,5 +137,13 @@
   "author": "Michael Barera",
   "license": "CC BY-SA 4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Eastern_New_Mexico_vs._Texas_A%26M%E2%80%93Commerce_men%27s_basketball_2016_35.jpg"
+ },
+ "LAVAGNA": {
+  "nome": "la lavagnetta di un allenatore durante un time-out (foto ritagliata)",
+  "src": "data/palazzetti/LAVAGNA.jpg",
+  "alta": "data/palazzetti/LAVAGNA-alta.jpg",
+  "author": "Chairman of the Joint Chiefs of Staff",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mike_Krzyzewski_talks_to_his_team_during_a_timeout.jpg"
  }
 }
